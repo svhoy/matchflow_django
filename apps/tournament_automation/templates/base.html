@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de">
+    <head>
+        {% block meta %}
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        {% endblock %}
+
+
+            <title>{% block title %}Tournament Automation{% endblock %}</title>
+
+
+        {% block stylesheets %}
+            <link rel="stylesheet" href="{% static 'tournament_automation/css/tournament_automation.css' %}">
+        {% endblock %}
+        <link rel="icon" href="{% static 'tournament_automation/images/favicons/favicon.ico' %}">
+    </head>
+    <body>
+        <header>
+             {% block header %}
+                <h1>Tournament Automation</h1>
+            {% endblock %}
+        </header>
+        <nav>
+            <ul>
+                <li><a href="{% url 'tournament_automation:home' %}">Home</a></li>
+                <li><a>About</a></li>
+                <li><a>Contact</a></li>
+            </ul>
+        </nav>
+        <main>
+            {% block content %}
+            {% endblock %}
+        </main>
+        <footer>
+            <p>&copy; 2020 Tournament Automation</p>
+        </footer>
+        {% block javascript %}
+            <script src="{% static 'tournament_automation/js/htmx.min.js' %}"></script>
+        {% endblock javascript %}
+    </body>
+</html>

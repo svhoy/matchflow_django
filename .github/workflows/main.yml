@@ -1,0 +1,51 @@
+name: Integration Checks
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    name: Check with Ruff for ${{ matrix.os }} / ${{ matrix.python_version }}
+    runs-on: ${{matrix.os}}
+    strategy:
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        python_version: [ "3.12", "3.13" ]
+    steps:
+      - name: Set up OS variable
+        id: os_check
+        run: echo "OS=$(uname -s)" >> $GITHUB_ENV
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{matrix.python_version}}
+      - name: Install dependencies
+        run: |
+          uv sync --all-extras --dev
+      # Update output format to enable automatic inline annotations.
+      - name: Run Ruff
+        run: |
+          uv run ruff check --output-format=github
+        continue-on-error: true
+      - name: Create log directory
+        run: |
+          mkdir -p logs
+      - name: Run Pytest
+        run: |
+          uv run pytest tests/
+      - name: Clean Up log directory on Ubuntu
+        if: ${{ runner.os == 'Linux' }}
+        run: rm -rf logs
+
+      - name: Clean Up log directory on Windows
+        if: ${{ runner.os == 'Windows' }}
+        run: Remove-Item -Recurse -Force logs
+
+      - name: Clean Up log directory on macOS
+        if: ${{ runner.os == 'macOS' }}
+        run: rm -rf logs
