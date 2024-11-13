@@ -6,6 +6,8 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "autocron>=1.2.1",
+    "btp-connector",
     "django>=5.1.2",
 ]
 
@@ -20,6 +22,9 @@ dev-dependencies = [
     "mypy>=1.12.0",
     "ruff>=0.6.9",
 ]
+
+[tool.uv.sources]
+btp-connector = { path = "../btp-connector", editable = true }
 
 #Ruff section
 [tool.ruff]
@@ -71,3 +76,5 @@ docstring-code-format = true
 #Pytest section
 [tool.pytest.ini_options]
 filterwarnings = 'ignore::DeprecationWarning'
+DJANGO_SETTINGS_MODULE = "config.settings.development"
+testpaths = ["tests"]

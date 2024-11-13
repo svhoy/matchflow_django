@@ -16,3 +16,5 @@ DEBUG = True
 
 # for development, we don't need password validation
 AUTH_PASSWORD_VALIDATORS = []
+
+ALLOWED_HOSTS = ["192.168.0.101", "localhost", "127.0.0.1"]

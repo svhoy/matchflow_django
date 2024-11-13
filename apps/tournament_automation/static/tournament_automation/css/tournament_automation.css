@@ -1,0 +1,26 @@
+:root {
+    color-scheme: light dark;
+    --dark-grey: #1b1b1b;
+    --light-grey: #efefec;
+    --white: #faf0e6;
+}
+html, body {
+    font-family: Arial, Helvetica, sans-serif;
+    color: light-dark(var(--dark-grey), var(--light-grey));
+    background-color: light-dark(var(--light-grey), var(--dark-grey));
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto;
+    grid-template-areas: "header" "nav" "main" "footer";
+}
+
+.main {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+    height: 100%;
+}
+
+footer {
+    grid-area: footer;
+}
