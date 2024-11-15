@@ -24,3 +24,37 @@ html, body {
 footer {
     grid-area: footer;
 }
+
+.courts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1rem;
+    background-color: grey;
+}
+
+.court {
+    position: relative;
+    text-align: center;
+    color: white;
+}
+
+.court_img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+}
+
+/* Centered text */
+.player1 {
+  position: absolute;
+  top: 25%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.player2 {
+  position: absolute;
+  top: 75%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}

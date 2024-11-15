@@ -6,9 +6,7 @@
 
 {% block content %}
     <h1>Welcome to Tournament Automation</h1>
-    <p>
-        This is a web application for automating the organization of tournaments.
-        <div hx-get="{% url 'tournament_automation:courts' %}" hx-trigger="every 10s"></div>
-    </p>
+    <div hx-get="{% url 'tournament_automation:courts' %}" hx-trigger="load, every 30s"></div>
+    
 {% endblock %}
 
