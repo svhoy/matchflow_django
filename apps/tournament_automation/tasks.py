@@ -1,7 +1,7 @@
+import autocron
 from btp_connector import BTPConnector
 from btp_connector.utils import btp_msg, btp_utils
 from django.apps import apps
-import autocron
 
 btp_conn = BTPConnector("127.0.0.1", 9901)
 
