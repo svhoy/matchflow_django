@@ -26,15 +26,17 @@ source = { editable = "../btp-connector" }
 
 [package.metadata]
 requires-dist = [
-    { name = "pytest", marker = "extra == 'test'", specifier = ">=8.3.3" },
-    { name = "pytest-socket", marker = "extra == 'test'", specifier = ">=0.7.0" },
+    { name = "ipykernel", marker = "extra == 'dev'" },
+    { name = "jupyterlab", marker = "extra == 'dev'" },
+    { name = "mypy", marker = "extra == 'dev'" },
+    { name = "pytest", marker = "extra == 'test'" },
+    { name = "pytest-asyncio", marker = "extra == 'test'" },
+    { name = "pytest-socket", marker = "extra == 'test'" },
+    { name = "ruff", marker = "extra == 'dev'" },
 ]
 
 [package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.11.2" },
-    { name = "ruff", specifier = ">=0.6.9" },
-]
+dev = [{ name = "ruff" }]
 
 [[package]]
 name = "colorama"
