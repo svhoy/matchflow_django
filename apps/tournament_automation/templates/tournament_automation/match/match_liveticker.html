@@ -1,0 +1,8 @@
+{% extends "tournament_automation/match/index.html" %}
+
+{% block content %}
+    <h1>{{ name }}</h1>
+    <div hx-get="{% url 'tournament_automation:match_ticker' %}" hx-trigger="load, every 3s"></div>
+    <a href="{% url 'tournament_automation:liveticker_form' id=id %}">Ergebnis Eingabe</a>
+{% endblock %}
+

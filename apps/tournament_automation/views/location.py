@@ -1,12 +1,17 @@
 from django.shortcuts import render
-
+from tournament_automation.models import Court
 
 def courts(request):
-	courts = [
-		{"name": "Court 1", "teams": ["Sven Hoyer", "Kevin Beermann"]},
-		{"name": "Court 2", "teams": ["Sven Boyer", "Kevin Heermann"]},
-		{"name": "Court 3", "teams": ["Sven Noyer", "Kevin Deermann"]},
-	]
+	courts_model = Court.objects.all()
+	courts = []
+	for court in courts_model:
+		courts.append(
+			{
+				"id": court.id,
+				"name": court.name,
+				"teams": ["Sven Hoyer", "Hans Wurst"],
+			}
+		)
 	return render(
 		request,
 		"tournament_automation/location/courts.html",

@@ -2,7 +2,7 @@
 <div class="courts">
     {% for court in courts %}
         <div class="court">
-            <h3>{{ court.name }}</h3>
+            <a href="{% url 'tournament_automation:liveticker_match' id=court.id  %}"><h3>{{ court.name }}</h3></a>
             <img class="court_img" src="{% static 'tournament_automation/images/court.png' %}" alt="Court">
             <div class="player1">{{ court.teams.0 }}</div>
             <div class="player2">{{ court.teams.1 }}</div>
