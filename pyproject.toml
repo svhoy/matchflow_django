@@ -11,17 +11,17 @@ dependencies = [
     "django>=5.1.2",
 ]
 
-[project.optional-dependencies]
+[dependency-groups]
+dev = [
+    "django-stubs>=5.1.1",
+    "mypy>=1.14.1",
+    "ruff>=0.8.5",
+]
 test = [
+    "pytest>=8.3.4",
     "pytest-django>=4.9.0",
-    "pytest>=8.3.3",
 ]
 
-[tool.uv]
-dev-dependencies = [
-    "mypy>=1.12.0",
-    "ruff>=0.6.9",
-]
 
 [tool.uv.sources]
 btp-connector = { path = "../btp-connector", editable = true }
@@ -77,4 +77,3 @@ docstring-code-format = true
 [tool.pytest.ini_options]
 filterwarnings = 'ignore::DeprecationWarning'
 DJANGO_SETTINGS_MODULE = "config.settings.development"
-testpaths = ["tests"]
