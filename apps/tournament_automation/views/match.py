@@ -10,8 +10,8 @@ def liveticker(request):
 	return render(request, "tournament_automation/match/index.html")
 
 
-def match_liveticker(request, id):
-	court = Court.objects.get(id=id)
+def match_liveticker(request, court_id):
+	court = Court.objects.get(id=court_id)
 	return render(
 		request,
 		"tournament_automation/match/match_liveticker.html",
@@ -35,8 +35,8 @@ def match_ticker(request):
 # Liveticker Input
 
 
-def liveticker_form(request, id):
-	court = Court.objects.get(id=id)
+def liveticker_form(request, court_id):
+	court = Court.objects.get(id=court_id)
 	return render(
 		request,
 		"tournament_automation/match/input_form.html",
