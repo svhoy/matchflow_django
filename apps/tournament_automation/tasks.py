@@ -56,19 +56,19 @@ def fetch_tournament_data(msg):
 	set_matches(matches)
 
 
-@autocron.cron("* * * * *")
-def btp_courts():
-	print("BTP Test")
-
-
-def btp_init():
-	print("BTP Init")
-	try:
-		btp_conn.connect()
-		btp_conn.send(btp_msg.get_login_dict())
-		btp_conn.set_reply_callback(fetch_tournament_data)
-		btp_conn.send(btp_msg.get_tournament_info_dict())
-	except Exception as e:
-		print(f"Error: {e}")
-	finally:
-		btp_conn.disconnect()
+# @autocron.cron("* * * * *")
+# def btp_courts():
+# 	print("BTP Test")
+#
+#
+# def btp_init():
+# 	print("BTP Init")
+# 	try:
+# 		btp_conn.connect()
+# 		btp_conn.send(btp_msg.get_login_dict())
+# 		btp_conn.set_reply_callback(fetch_tournament_data)
+# 		btp_conn.send(btp_msg.get_tournament_info_dict())
+# 	except Exception as e:
+# 		print(f"Error: {e}")
+# 	finally:
+# 		btp_conn.disconnect()

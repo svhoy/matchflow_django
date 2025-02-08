@@ -13,9 +13,17 @@ class Court(models.Model):
 	match = models.ForeignKey(
 		matches.Match,
 		related_name="matches",
+		blank=True,
 		null=True,
 		on_delete=models.SET_NULL,
 	)
+	gym = models.ForeignKey(
+		Gym,
+		related_name="gym",
+		on_delete=models.DO_NOTHING,
+		blank=True,
+		null=True,
+	)
 
-
-gym = models.ForeignKey(Gym, related_name="gym", on_delete=models.DO_NOTHING)
+	def __str__(self):
+		return self.name

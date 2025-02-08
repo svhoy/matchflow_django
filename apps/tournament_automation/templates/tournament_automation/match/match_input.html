@@ -1,0 +1,76 @@
+{% load static %}
+
+<div class="liveticker_input width-30">
+    <div class="grid-column-2 justify-self-end">{{ players.0  }}</div> <div>:</div> <div>{{ players.1 }}</div>
+    <form
+            class="liveticker_input liveticker_form"
+            hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+            hx-target="#ticker_form"
+    >
+        {% csrf_token %}
+        <legend>Satz 1</legend>
+        <input
+                class="grid-column-2"
+                name="set_1_a"
+                type="number"
+                value="{{ sets.0.0 }}"
+                placeholder="0"
+                hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+                hx-trigger="change"
+                hx-target="#ticker_form"
+                hx-include="[name='csrfmiddlewaretoken']"
+        />
+        <input
+                class="grid-column-4"
+                name="set_1_b"
+                type="number"
+                value="{{ sets.0.1 }}"
+                placeholder="0"
+                hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+                hx-trigger="change"
+                hx-target="#ticker_form"
+                hx-include="[name='csrfmiddlewaretoken']"
+        />
+        <legend>Satz 2</legend>
+        <input
+                class="grid-column-2"
+                name="set_2_a"
+                type="number" value="{{ sets.1.0 }}" placeholder="0" hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+       hx-trigger="change" hx-target="#ticker_form"/>
+        <input class="grid-column-4" name="set_2_b" type="number" value="{{ sets.1.1 }}" placeholder="0" hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+       hx-trigger="change" hx-target="#ticker_form"/>
+        <legend>Satz 3</legend>
+        <input class="grid-column-2" name="set_3_a" type="number" value="{{ sets.2.0 }}" placeholder="0" hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+       hx-trigger="change" hx-target="#ticker_form"/>
+        <input class="grid-column-4" name="set_3_b" type="number" value="{{ sets.2.1 }}" placeholder="0" hx-post="{% url 'tournament_automation:match_input' match_id=match_id %}"
+       hx-trigger="change" hx-target="#ticker_form"/>
+        <button
+                class="grid-column-2"
+                type="button"
+                name="button"
+                value="SpielerAP"
+                hx-include="[name='csrfmiddlewaretoken']"
+        >+1</button>
+        <button
+                class="grid-column-4"
+                type="button"
+                name="button"
+                value="SpielerBP"
+                hx-include="[name='csrfmiddlewaretoken']"
+        >+1</button>
+        <button
+                class="grid-column-2"
+                type="button"
+                name="button"
+                value="SpielerAM"
+                hx-include="[name='csrfmiddlewaretoken']"
+        >-1</button>
+        <button
+                class="grid-column-4"
+                type="button"
+                name="button"
+                value="SpielerBM"
+                hx-include="[name='csrfmiddlewaretoken']"
+        >-1</button>
+    </form>
+</div>
