@@ -6,7 +6,7 @@
 
 {% block content %}
     <h1> Ergebnis Eingabe für {{ court_name }}</h1>
-    <div id="ticker_form">
+    <div id="input_form">
         <div hx-get="{% url 'tournament_automation:match_input' match_id=match_id %}"  hx-trigger="load" hx-target="#ticker_form" ></div>
     </div>
 {% endblock %}
