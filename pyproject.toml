@@ -9,6 +9,7 @@ dependencies = [
     "autocron>=1.2.1",
     "btp-connector",
     "django>=5.1.2",
+    "tournament-certificates",
 ]
 
 [dependency-groups]
@@ -26,6 +27,7 @@ test = [
 
 [tool.uv.sources]
 btp-connector = { path = "../btp-connector", editable = true }
+tournament-certificates = { path = "../tournament_certificates", editable = true }
 
 #Ruff section
 [tool.ruff]
