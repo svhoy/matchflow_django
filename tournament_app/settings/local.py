@@ -13,7 +13,7 @@ SECRET_KEY = (
 )
 
 # Logging
-LOGGING_CONF = {
+LOGGING = {
 	"version": 1,
 	"disable_existing_loggers": False,
 	"formatters": {
@@ -37,32 +37,17 @@ LOGGING_CONF = {
 			"backupCount": 3,
 		},
 	},
+	"root": {
+		"handlers": ["console"],
+		"level": "DEBUG",
+	},
 	"loggers": {
-		"main": {
-			"handlers": ["console"],
+		"btp_connector": {
+			"handlers": ["file_btpparser"],
 			"level": "DEBUG",
-		},
-		"btp_connector.btp_connector": {
-			"handlers": ["console", "file_btpparser"],
-			"level": "DEBUG",
-		},
-		"btp_connector.utils.btp_parser": {
-			"handlers": ["console", "file_btpparser"],
-			"level": "DEBUG",
-		},
-		"btp_connector.utils.btp_info": {
-			"handlers": ["console"],
-			"level": "DEBUG",
-		},
-		"btp_connector.utils.btp_utils": {
-			"handlers": ["console"],
-			"level": "DEBUG",
-		},
-		"btp_connector.utils.btp_msg": {
-			"handlers": ["console"],
-			"level": "DEBUG",
+			"propagate": False,
 		},
 	},
 }
 
-BTP_CLIENT_IP = "127.0.0.1"
+BTP_CLIENT_IP = "192.168.0.37"
