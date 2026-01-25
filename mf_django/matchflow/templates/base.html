@@ -10,12 +10,9 @@
     <title>MatchFlow{% block title %}{% endblock %}</title>
 
     {% block stylesheets %}
-        <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}?v=2">
+        <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}">
     {% endblock %}
     <link rel="icon" href="{% static 'matchflow/images/favicons/favicon.ico' %}">
-    
-    <!-- HTMX für dynamische Komponenten-Updates -->
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 </head>
 <body>
 {% block header %}
