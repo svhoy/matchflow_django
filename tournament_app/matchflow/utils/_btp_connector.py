@@ -1,6 +1,4 @@
 from btp_connector import BTPConnector
+from django.conf import settings
 
-
-class BTPConnectorWrapper:
-	def __init__(self):
-		self.btp_connector = BTPConnector()
+btp_connector = BTPConnector(settings.BTP_IP)
