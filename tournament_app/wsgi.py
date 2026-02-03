@@ -15,4 +15,4 @@ os.environ.setdefault(
 	"DJANGO_SETTINGS_MODULE", "tournament_app.settings.local"
 )
 
-application = get_wsgi_application()
+# application = get_wsgi_application()

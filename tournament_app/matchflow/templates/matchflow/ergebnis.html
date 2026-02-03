@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container ergebnis-container">
+	<h1>Ergebnis für Feld {{ feld }}</h1>
+	
+	<!-- Fehlermeldung anzeigen wenn vorhanden -->
+	{% if error %}
+		<div class="error-message">{{ error }}</div>
+	{% endif %}
+	
+	<!-- Formular für Ergebnis-Eingabe -->
+	<form method="post">
+		{% csrf_token %}
+		<table class="result-table">
+			<thead>
+				<tr>
+					<th>Spieler</th>
+					<th>Satz 1</th>
+					<th>Satz 2</th>
+					<th>Satz 3</th>
+				</tr>
+			</thead>
+			<tbody>
+				<!-- Team 1 Eingabe -->
+				<tr>
+					<td>{{ team1 }}</td>
+					<td><input type="number" name="s11" min="0" max="30" value="{{ form_data.s11 }}" class="{% if error_set == 1 %}error{% endif %}" required></td>
+					<td><input type="number" name="s21" min="0" max="30" value="{{ form_data.s21 }}" class="{% if error_set == 2 %}error{% endif %}" required></td>
+					<td><input type="number" name="s31" min="0" max="30" value="{{ form_data.s31 }}" class="{% if error_set == 3 %}error{% endif %}"></td>
+				</tr>
+				<!-- Team 2 Eingabe -->
+				<tr>
+					<td>{{ team2 }}</td>
+					<td><input type="number" name="s12" min="0" max="30" value="{{ form_data.s12 }}" class="{% if error_set == 1 %}error{% endif %}" required></td>
+					<td><input type="number" name="s22" min="0" max="30" value="{{ form_data.s22 }}" class="{% if error_set == 2 %}error{% endif %}" required></td>
+					<td><input type="number" name="s32" min="0" max="30" value="{{ form_data.s32 }}" class="{% if error_set == 3 %}error{% endif %}"></td>
+				</tr>
+			</tbody>
+			<tfoot>
+				<!-- Buttons -->
+				<tr>
+					<td colspan="4" class="button-container">
+						<button type="submit">✓ Ergebnis bestätigen</button>
+						<a href="{% url 'matchflow:spiele' %}" class="back-btn">← Zurück zur Übersicht</a>
+					</td>
+				</tr>
+			</tfoot>
+		</table>
+	</form>
+	
+	<p class="optional-hint">
+		* Satz 3 ist optional und nur bei Gleichstand (1:1) nach zwei Sätzen auszufüllen
+	</p>
+</div>
+{% endblock %}

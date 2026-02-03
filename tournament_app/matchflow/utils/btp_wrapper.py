@@ -1,0 +1,117 @@
+import logging
+import time
+
+from btp_connector import BTPConnector
+from btp_connector.utils import btp_msg, btp_utils
+from django.conf import settings
+
+logger = logging.getLogger(__name__)
+
+btp_connector = BTPConnector(settings.BTP_CLIENT_IP)
+
+# Cache-Konfiguration aus Django Settings
+CACHE_DIR = settings.TOURNAMENT_CACHE_DIR
+CACHE_TTL = settings.TOURNAMENT_CACHE_TTL
+
+
+# Singleton für den CacheHandler
+_cache_handler_singleton = None
+
+
+def set_cache_handler_singleton(handler):
+	global _cache_handler_singleton
+	_cache_handler_singleton = handler
+
+
+def fetch_and_cache_tournament_data(handler):
+	"""Hole Turnierdaten vom BTP und speichere sie im CacheHandler"""
+	try:
+		btp_connector.login()
+		msg = btp_connector.send(
+			btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP)
+		)
+		time.sleep(0.5)
+		if msg:
+			tournament_name = _get_tournament_name_from_data(msg)
+			handler.tournament_name = tournament_name
+			handler._ensure_dir()
+			handler.set(msg)
+			logger.info(f"Turnierdaten initial gecached: {tournament_name}")
+			return msg
+		else:
+			logger.warning(
+				"Keine Antwort vom BTP-Server erhalten (Initialisierung)"
+			)
+	except Exception as e:
+		logger.error(f"Fehler bei BTP-Initialisierung: {e}", exc_info=True)
+	return None
+
+
+def _get_tournament_name_from_data(msg):
+	"""Extrahiere Turniernamen aus BTP-Daten"""
+	try:
+		name = btp_utils.get_tournament_name(msg, underscore=True)
+		return name
+	except (KeyError, TypeError):
+		pass
+	except Exception as e:
+		logger.error(f"Fehler beim Extrahieren des Turniernamen: {e}", exc_info=True)
+
+	# Fallback
+	return "Tournament"
+
+
+def get_tournament_data():
+	"""
+	Hole Tournament-Daten vom BTP oder aus dem Cache
+
+	Returns:
+		Dictionary mit Tournament-Daten oder None
+	"""
+	# Nutze immer den Singleton
+	global _cache_handler_singleton
+	handler = _cache_handler_singleton
+	if handler is None:
+		logger.error("CacheHandler Singleton nicht initialisiert!")
+		return None
+	# Schritt 1: Prüfe Cache
+	if handler.is_valid():
+		cached_data = handler.get()
+		if cached_data:
+			logger.info(
+				f"✓ Turnier-Daten aus Cache geladen (TTL: {CACHE_TTL}s) - {handler.get_cache_path()}"
+			)
+			return cached_data
+		else:
+			logger.warning("Cache-Datei existiert aber Daten sind None/leer")
+	# Schritt 2: Cache ungültig oder nicht vorhanden -> von BTP abrufen
+	logger.info("Cache nicht gültig, frage Turnier-Daten von BTP ab...")
+	try:
+		btp_connector.login()
+		msg = btp_connector.send(
+			btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP)
+		)
+		time.sleep(0.5)
+		if msg:
+			tournament_name = _get_tournament_name_from_data(msg)
+			handler.tournament_name = tournament_name
+			handler._ensure_dir()
+			handler.set(msg)
+			logger.info(
+				f"✓ Turnier-Daten in Cache gespeichert: {tournament_name}"
+			)
+			return msg
+		else:
+			logger.warning("Keine Antwort vom BTP-Server erhalten")
+	except Exception as e:
+		logger.error(f"Fehler bei BTP-Abfrage: {e}", exc_info=True)
+	# Schritt 3: Fallback - Versuche alten Cache zu laden, auch wenn er abgelaufen ist
+	logger.warning("Cache abgelaufen, versuche als Fallback...")
+	cached_data = handler.get()
+	if cached_data:
+		logger.warning("✓ Nutze abgelaufene Cache-Daten als Fallback")
+		return cached_data
+	logger.error(
+		"✗ Keine Daten verfügbar: BTP nicht erreichbar und kein Cache vorhanden"
+	)
+	return None

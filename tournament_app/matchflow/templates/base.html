@@ -10,9 +10,12 @@
     <title>Tournament Automation{% block title %}{% endblock %}</title>
 
     {% block stylesheets %}
-        <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}">
+        <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}?v=2">
     {% endblock %}
     <link rel="icon" href="{% static 'matchflow/images/favicons/favicon.ico' %}">
+    
+    <!-- HTMX für dynamische Komponenten-Updates -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
 </head>
 <body>
 {% block header %}
@@ -23,6 +26,8 @@
         <ul>
             <li><a href="{% url 'matchflow:home' %}">Home</a></li>
             <li><a href="#" data-url="urkunden/" id="openSubWindow">Urkunden</a></li>
+            <li><a href="{% url 'matchflow:felder' %}">felder</a></li>
+
         </ul>
     </nav>
 {% endblock %}

@@ -5,7 +5,35 @@
 {% endblock %}
 
 {% block content %}
-    <h1>Welcome to Tournament Automation</h1>
-    <!--  <div hx-get="{#% url 'tournament_automation:courts' %#}" hx-trigger="load"></div> -->
+    <div class="home-container">
+        <h1>Tournament Automation</h1>
+        
+        <div class="nav-grid">
+            <div class="nav-card">
+                <a href="{% url 'matchflow:spiele' %}">🏸 Live Spiele</a>
+                <p>Aktuelle Spiele auf den Feldern</p>
+            </div>
+            
+            <div class="nav-card">
+                <a href="{% url 'matchflow:naechste_spiele' %}">📋 Nächste Spiele</a>
+                <p>Die nächsten 5 anstehenden Matches</p>
+            </div>
+            
+            <div class="nav-card">
+                <a href="{% url 'matchflow:felder' %}">📊 Felder</a>
+                <p>Übersicht aller Spielfelder</p>
+            </div>
+            
+            <div class="nav-card">
+                <a href="{% url 'matchflow:urkunden' %}">🏆 Urkunden</a>
+                <p>Turnier Urkunden</p>
+            </div>
+            
+            <div class="nav-card">
+                <a href="{% url 'matchflow:caller' %}">📢 Caller</a>
+                <p>Automatischer Turnier-Aufruf</p>
+            </div>
+        </div>
+    </div>
 
 {% endblock %}

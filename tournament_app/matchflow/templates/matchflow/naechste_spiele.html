@@ -1,0 +1,71 @@
+<!--
+Nächste Spiele Template
+Zeigt die nächsten 5 anstehenden Matches
+-->
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+
+<div class="container live-matches-container">
+	<!-- Header -->
+	<div class="header">
+		<h1>📋 Nächste Spiele</h1>
+		<div class="status">
+			{% if last_btp_query_time %}
+				<small style="font-size: 0.9em;">Letzte Abfrage: {{ last_btp_query_time|date:"H:i:s" }}</small>
+			{% endif %}
+		</div>
+	</div>
+
+	{% if error %}
+		<div class="error-message" style="background: #ffebee; padding: 20px; border-radius: 8px; margin: 20px 0; color: #c62828;">
+			<strong>Fehler:</strong> {{ error }}
+		</div>
+	{% endif %}
+
+	<!-- Spiele Liste -->
+	<div class="matches-grid" style="display: flex; flex-direction: column; gap: 15px; width: 90%; margin: 0 auto; align-items: center;">
+		{% if spiele %}
+			{% for match in spiele %}
+				<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
+					<div class="match-header">
+						<div class="court-name">Geplante Startzeit</div>
+						<div class="match-nr">{{ match.display_time }}</div>
+					</div>
+					<div class="match-body">
+						<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+						<div class="players-container">
+							<div class="team">{{ match.team1_display }}</div>
+							<div class="vs-separator">VS</div>
+							<div class="team">{{ match.team2_display }}</div>
+						</div>
+					</div>
+				</div>
+			{% endfor %}
+		{% else %}
+			<div class="empty-state">
+				<p>📋 Keine anstehenden Spiele</p>
+			</div>
+		{% endif %}
+	</div>
+
+	<!-- Zurück Button -->
+	<div style="margin-top: 30px; text-align: center;">
+		<a href="{% url 'matchflow:home' %}" style="
+			display: inline-block;
+			padding: 12px 24px;
+			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+			color: white;
+			text-decoration: none;
+			border-radius: 8px;
+			font-weight: 500;
+			box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+		">
+			← Zurück zur Startseite
+		</a>
+	</div>
+</div>
+
+{% endblock %}

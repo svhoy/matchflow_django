@@ -25,6 +25,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # Application definition
 
 INSTALLED_APPS = [
+	"daphne",
+	"channels",
 	"django.contrib.admin",
 	"django.contrib.auth",
 	"django.contrib.contenttypes",
@@ -61,7 +63,7 @@ TEMPLATES = [
 	},
 ]
 
-WSGI_APPLICATION = "tournament_app.wsgi.application"
+ASGI_APPLICATION = "tournament_app.asgi.application"
 
 
 # Database
@@ -97,7 +99,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
-LANGUAGE_CODE = "en-us"
+LANGUAGE_CODE = "de-DE"
 
 TIME_ZONE = "UTC"
 
@@ -110,3 +112,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = "static/"
+# =======================
+# Cache-Konfiguration
+# =======================
+TOURNAMENT_CACHE_DIR = BASE_DIR / "tournament_app/matchflow/cache"
+TOURNAMENT_CACHE_TTL = 30  # Sekunden
