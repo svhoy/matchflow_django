@@ -164,3 +164,6 @@ vite.config.ts.timestamp-*
 # Database
 *.sqlite
 *.sqlite3
+
+# Cache
+cache/
