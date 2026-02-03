@@ -7,6 +7,7 @@ import threading
 import time
 
 from btp_connector.utils import btp_utils
+from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from tournament_caller.tournament_caller import Caller
@@ -31,9 +32,10 @@ def _run_caller_loop():
 		msg = get_tournament_data()
 		_caller_instance = Caller(
 			tournament_name=btp_utils.get_tournament_name(
-				msg, 
+				msg,
 				underscore=True
-				),
+			),
+			base_dir=settings.BASE_DIR,
 			play_audio=True,
 		)
 		logging.info("✓ Caller initialisiert und läuft im Hintergrund")
