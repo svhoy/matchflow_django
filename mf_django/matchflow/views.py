@@ -118,7 +118,7 @@ def caller(request):
 			)
 			logger.info(
 				f"✓ Result.Tournament.Keys: {
-					list(msg.get('Result', {}).get('Tournament', {}).keys())
+				list(msg.get('Result', {}).get('Tournament', {}).keys())
 				}"
 			)
 			spiele_with_names = (
@@ -139,28 +139,28 @@ def caller(request):
 					# Team 1
 					if len(match["players"][0]) == 1:
 						team1 = f"{match['players'][0][0]['Firstname']} {
-							match['players'][0][0]['Lastname']
+						match['players'][0][0]['Lastname']
 						}"
 						players1 = [match["players"][0][0]]
 					else:
 						team1 = f"{match['players'][0][0]['Firstname']} {
-							match['players'][0][0]['Lastname']
+						match['players'][0][0]['Lastname']
 						} & {match['players'][0][1]['Firstname']} {
-							match['players'][0][1]['Lastname']
+						match['players'][0][1]['Lastname']
 						}"
 						players1 = list(match["players"][0])
 
 					# Team 2
 					if len(match["players"][1]) == 1:
 						team2 = f"{match['players'][1][0]['Firstname']} {
-							match['players'][1][0]['Lastname']
+						match['players'][1][0]['Lastname']
 						}"
 						players2 = [match["players"][1][0]]
 					else:
 						team2 = f"{match['players'][1][0]['Firstname']} {
-							match['players'][1][0]['Lastname']
+						match['players'][1][0]['Lastname']
 						} & {match['players'][1][1]['Firstname']} {
-							match['players'][1][1]['Lastname']
+						match['players'][1][1]['Lastname']
 						}"
 						players2 = list(match["players"][1])
 
@@ -305,25 +305,25 @@ def _build_spiele_payload(msg):
 				# Team 1
 				if len(match["players"][0]) == 1:
 					team1 = f"{match['players'][0][0]['Firstname']} {
-						match['players'][0][0]['Lastname']
+					match['players'][0][0]['Lastname']
 					}"
 				else:
 					team1 = f"{match['players'][0][0]['Firstname']} {
-						match['players'][0][0]['Lastname']
+					match['players'][0][0]['Lastname']
 					} & {match['players'][0][1]['Firstname']} {
-						match['players'][0][1]['Lastname']
+					match['players'][0][1]['Lastname']
 					}"
 
 				# Team 2
 				if len(match["players"][1]) == 1:
 					team2 = f"{match['players'][1][0]['Firstname']} {
-						match['players'][1][0]['Lastname']
+					match['players'][1][0]['Lastname']
 					}"
 				else:
 					team2 = f"{match['players'][1][0]['Firstname']} {
-						match['players'][1][0]['Lastname']
+					match['players'][1][0]['Lastname']
 					} & {match['players'][1][1]['Firstname']} {
-						match['players'][1][1]['Lastname']
+					match['players'][1][1]['Lastname']
 					}"
 
 			match_copy["team1_display"] = team1
@@ -440,24 +440,24 @@ def naechste_spiele(request):
 			if match.get("players"):
 				if len(match["players"][0]) == 1:
 					team1 = f"{match['players'][0][0]['Firstname']} {
-						match['players'][0][0]['Lastname']
+					match['players'][0][0]['Lastname']
 					}"
 				else:
 					team1 = f"{match['players'][0][0]['Firstname']} {
-						match['players'][0][0]['Lastname']
+					match['players'][0][0]['Lastname']
 					} & {match['players'][0][1]['Firstname']} {
-						match['players'][0][1]['Lastname']
+					match['players'][0][1]['Lastname']
 					}"
 
 				if len(match["players"][1]) == 1:
 					team2 = f"{match['players'][1][0]['Firstname']} {
-						match['players'][1][0]['Lastname']
+					match['players'][1][0]['Lastname']
 					}"
 				else:
 					team2 = f"{match['players'][1][0]['Firstname']} {
-						match['players'][1][0]['Lastname']
+					match['players'][1][0]['Lastname']
 					} & {match['players'][1][1]['Firstname']} {
-						match['players'][1][1]['Lastname']
+					match['players'][1][1]['Lastname']
 					}"
 
 			match_copy["team1_display"] = team1
@@ -554,9 +554,9 @@ def spiele_list(request):
 	hx_trigger_name = request.headers.get("HX-Trigger-Name", "")
 	hx_trigger = request.headers.get("HX-Trigger", "")
 	force_render = (
-		hx_request != "true"
-		or hx_trigger_name in ("load", "refresh")
-		or hx_trigger in ("load", "refresh")
+			hx_request != "true"
+			or hx_trigger_name in ("load", "refresh")
+			or hx_trigger in ("load", "refresh")
 	)
 
 	# Hole alle Matches (kann gecacht sein)
@@ -687,9 +687,9 @@ def ergebnis_eingabe(request, CourtID):
 			error = "Bitte korrigiere das Ergebnis von Satz 2!"
 			error_set = 2
 		elif (
-			sets[2][0] is not None
-			and sets[2][1] is not None
-			and not match_service.check_set_valid(sets[2][0], sets[2][1])
+				sets[2][0] is not None
+				and sets[2][1] is not None
+				and not match_service.check_set_valid(sets[2][0], sets[2][1])
 		):
 			error = "Bitte korrigiere das Ergebnis von Satz 3!"
 			error_set = 3
@@ -699,7 +699,7 @@ def ergebnis_eingabe(request, CourtID):
 				sets[0][0], sets[0][1]
 			) + match_service.get_set_winner(sets[1][0], sets[1][1])
 			if winner_score == 3 and (
-				sets[2][0] is None or sets[2][1] is None
+					sets[2][0] is None or sets[2][1] is None
 			):
 				error = "Bei 1:1 muss Satz 3 ausgefüllt werden!"
 				error_set = 3
@@ -753,25 +753,25 @@ def ergebnis_eingabe(request, CourtID):
 			# Team 1 - Singles oder Doppel
 			if len(match["players"][0]) == 1:
 				team1 = f"{match['players'][0][0]['Firstname']} {
-					match['players'][0][0]['Lastname']
+				match['players'][0][0]['Lastname']
 				}"
 			else:
 				team1 = f"{match['players'][0][0]['Firstname']} {
-					match['players'][0][0]['Lastname']
+				match['players'][0][0]['Lastname']
 				} & {match['players'][0][1]['Firstname']} {
-					match['players'][0][1]['Lastname']
+				match['players'][0][1]['Lastname']
 				}"
 
 			# Team 2 - Singles oder Doppel
 			if len(match["players"][1]) == 1:
 				team2 = f"{match['players'][1][0]['Firstname']} {
-					match['players'][1][0]['Lastname']
+				match['players'][1][0]['Lastname']
 				}"
 			else:
 				team2 = f"{match['players'][1][0]['Firstname']} {
-					match['players'][1][0]['Lastname']
+				match['players'][1][0]['Lastname']
 				} & {match['players'][1][1]['Firstname']} {
-					match['players'][1][1]['Lastname']
+				match['players'][1][1]['Lastname']
 				}"
 		except (KeyError, IndexError, TypeError):
 			team1 = "-"

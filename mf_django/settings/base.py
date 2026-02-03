@@ -15,7 +15,6 @@ from pathlib import Path
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
@@ -33,7 +32,7 @@ INSTALLED_APPS = [
 	"django.contrib.sessions",
 	"django.contrib.messages",
 	"django.contrib.staticfiles",
-	"tournament_app.matchflow",
+	"mf_django.matchflow",
 ]
 
 MIDDLEWARE = [
@@ -46,7 +45,7 @@ MIDDLEWARE = [
 	"django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-ROOT_URLCONF = "tournament_app.urls"
+ROOT_URLCONF = "mf_django.urls"
 
 TEMPLATES = [
 	{
@@ -63,9 +62,7 @@ TEMPLATES = [
 	},
 ]
 
-ASGI_APPLICATION = "tournament_app.asgi.application"
-
-
+ASGI_APPLICATION = "mf_django.asgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
@@ -75,7 +72,6 @@ DATABASES = {
 		"NAME": BASE_DIR / "db.sqlite3",
 	}
 }
-
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
@@ -95,7 +91,6 @@ AUTH_PASSWORD_VALIDATORS = [
 	},
 ]
 
-
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/
 
@@ -107,7 +102,6 @@ USE_I18N = True
 
 USE_TZ = True
 
-
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
@@ -115,5 +109,5 @@ STATIC_URL = "static/"
 # =======================
 # Cache-Konfiguration
 # =======================
-TOURNAMENT_CACHE_DIR = BASE_DIR / "tournament_app/matchflow/cache"
+TOURNAMENT_CACHE_DIR = BASE_DIR / "cache"
 TOURNAMENT_CACHE_TTL = 30  # Sekunden

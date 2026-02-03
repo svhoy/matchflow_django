@@ -23,7 +23,7 @@ urlpatterns = [
 	path(
 		"",
 		include(
-			("tournament_app.matchflow.urls", "matchflow"),
+			("mf_django.matchflow.urls", "matchflow"),
 			namespace="matchflow",
 		),
 	),

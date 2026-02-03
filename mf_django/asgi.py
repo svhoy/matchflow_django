@@ -8,14 +8,14 @@ https://docs.djangoproject.com/en/6.0/howto/deployment/asgi/
 """
 
 import os
+
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
 from django.core.asgi import get_asgi_application
-
-from tournament_app.matchflow import routing as matchflow_routing
+from mf_django.matchflow import routing as matchflow_routing
 
 os.environ.setdefault(
-	"DJANGO_SETTINGS_MODULE", "tournament_app.settings.local"
+	"DJANGO_SETTINGS_MODULE", "mf_django.settings.local"
 )
 
 application = ProtocolTypeRouter(

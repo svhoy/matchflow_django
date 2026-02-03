@@ -1,6 +1,6 @@
 """Settings for local development."""
 
-from .base import *
+from .base import *  # noqa
 
 DEBUG = True
 
@@ -8,7 +8,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
-BTP_CLIENT_IP = "192.168.163.1"
+BTP_CLIENT_IP = "192.168.0.37"
 
 SECRET_KEY = (
 	"django-insecure-uf*(4p3lxbk*$@^fa#hnw$ver&v%iehk$63t77cm#y=esa@(bs"

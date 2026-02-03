@@ -13,7 +13,6 @@ btp_connector = BTPConnector(settings.BTP_CLIENT_IP)
 CACHE_DIR = settings.TOURNAMENT_CACHE_DIR
 CACHE_TTL = settings.TOURNAMENT_CACHE_TTL
 
-
 # Singleton für den CacheHandler
 _cache_handler_singleton = None
 
@@ -44,7 +43,7 @@ def fetch_and_cache_tournament_data(handler):
 			)
 	except Exception as e:
 		logger.error(f"Fehler bei BTP-Initialisierung: {e}", exc_info=True)
-	return None
+	return {}
 
 
 def _get_tournament_name_from_data(msg):

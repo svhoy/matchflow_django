@@ -4,7 +4,7 @@ version = "0.0.1"
 authors = [{ name = "Sven Hoyer", email = "sven.hoyer@hotmail.com" }, { name = "Kevin Beermann" }]
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.13"
+requires-python = ">=3.13, <=3.14"
 dependencies = [
     "autocron>=1.2.1",
     "btp-connector",
@@ -28,7 +28,7 @@ test = [
 
 [tool.uv.sources]
 btp-connector = { path = "../btp-connector", editable = true }
-tournament-caller = { path = "../tournament_caller", editable = true }
+tournament-caller = { path = "../tournament-caller", editable = true }
 tournament-certificates = { path = "../tournament_certificates", editable = true }
 
 #Ruff section
