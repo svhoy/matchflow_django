@@ -110,4 +110,4 @@ STATIC_URL = "static/"
 # Cache-Konfiguration
 # =======================
 TOURNAMENT_CACHE_DIR = BASE_DIR / "cache"
-TOURNAMENT_CACHE_TTL = 30  # Sekunden
+TOURNAMENT_CACHE_TTL = 30  # Sekunden - Zeit zwischen BTP-Abfragen
