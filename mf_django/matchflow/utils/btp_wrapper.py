@@ -1,4 +1,5 @@
 import logging
+import threading
 import time
 
 from btp_connector import BTPConnector
@@ -7,7 +8,29 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
-btp_connector = BTPConnector(settings.BTP_CLIENT_IP)
+_lock = threading.Lock()
+_instance: BTPConnector | None = None
+
+
+def get_connector(host="127.0.0.1", port=9901, password="") -> BTPConnector:
+	global _instance
+	with _lock:
+		if _instance is None:
+			_instance = BTPConnector(host=host, port=port, password=password)
+			_instance.login()
+		return _instance
+
+
+def reset_connector():
+	global _instance
+	with _lock:
+		if _instance is not None:
+			try:
+				_instance.disconnect()
+			except Exception:
+				pass
+			_instance = None
+
 
 # Cache-Konfiguration aus Django Settings
 CACHE_DIR = settings.TOURNAMENT_CACHE_DIR
@@ -24,9 +47,11 @@ def set_cache_handler_singleton(handler):
 
 def fetch_and_cache_tournament_data(handler):
 	"""Hole Turnierdaten vom BTP und speichere sie im CacheHandler"""
+	connector = get_connector(host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
+	                          password=getattr(settings, "BTP_CLIENT_PASSWORD", ""))
+
 	try:
-		btp_connector.login()
-		msg = btp_connector.send(
+		msg = connector.send(
 			btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP)
 		)
 		time.sleep(0.5)
@@ -85,9 +110,11 @@ def get_tournament_data():
 			logger.warning("Cache-Datei existiert aber Daten sind None/leer")
 	# Schritt 2: Cache ungültig oder nicht vorhanden -> von BTP abrufen
 	logger.info("Cache nicht gültig, frage Turnier-Daten von BTP ab...")
+	connector = get_connector(host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
+	                          password=getattr(settings, "BTP_CLIENT_PASSWORD", ""))
+
 	try:
-		btp_connector.login()
-		msg = btp_connector.send(
+		msg = connector.send(
 			btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP)
 		)
 		time.sleep(0.5)
