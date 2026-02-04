@@ -946,5 +946,9 @@ def meldungen_liste(request):
 	return render(
 		request,
 		"matchflow/meldungen.html",
-		{"meldungen_grouped": grouped_sorted, "_debug_msg": msg, "_debug_disziplinen": disziplinen},
+		{
+			"meldungen_grouped": grouped_sorted,
+			"_debug_msg": msg,
+			"_debug_disziplinen": disziplinen,
+		},
 	)
