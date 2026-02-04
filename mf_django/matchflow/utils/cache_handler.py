@@ -1,6 +1,10 @@
 """
-Cache Handler für Datei-basierte Caching mit TTL
-Speichert Cache in: cache/{tournament_name}/{filename}.json
+Cache Handler für Datei-basiertes Caching mit TTL (Time-to-Live)
+
+Jede Cache-Datei (z.B. tournament_data.json, disziplinen.json) wird in einem eigenen Unterordner pro Turnier gespeichert:
+	cache/{tournament_name}/{filename}.json
+
+Dies ermöglicht unabhängige Caches für verschiedene Datentypen pro Turnier.
 """
 
 import datetime
@@ -29,18 +33,23 @@ class CacheHandler:
 
 	def __init__(self, tournament_name, filename, ttl=30, cache_dir=None):
 		"""
-		Initialisiere Cache-Handler
+		Initialisiere Cache-Handler für eine bestimmte Cache-Datei eines Turniers.
 
 		Args:
-			tournament_name: Name des Turniers (wird zu Ordnernamen)
-			filename: Name der Cache-Datei (ohne .json)
+			tournament_name: Name des Turniers (wird als Unterordner verwendet)
+			filename: Name der Cache-Datei (ohne .json, z.B. "tournament_data" oder "disziplinen")
 			ttl: Time-to-live in Sekunden (default: 30)
-			cache_dir: Basis-Cache-Verzeichnis (default: ./cache)
+			cache_dir: Basis-Cache-Verzeichnis (default: ./cache relativ zum Projekt)
+
+		Beispiel:
+			CacheHandler("MyTournament", "tournament_data")
+			→ cache/MyTournament/tournament_data.json
 		"""
 		if cache_dir is None:
 			cache_dir = Path(__file__).parent.parent.parent / "cache"
 
 		self.cache_dir = Path(cache_dir)
+		# Jede Turnier-Cache-Datei liegt in eigenem Turnier-Unterordner
 		self.tournament_dir = self.cache_dir / tournament_name
 		self.cache_file = self.tournament_dir / f"{filename}.json"
 		self.ttl = ttl
@@ -48,7 +57,10 @@ class CacheHandler:
 		self.tournament_name = tournament_name
 
 	def _ensure_dir(self):
-		"""Erstelle Cache-Verzeichnis falls nicht vorhanden"""
+		"""
+		Erstelle das Turnier-spezifische Cache-Verzeichnis falls nicht vorhanden.
+		Beispiel: cache/{tournament_name}/
+		"""
 		self.tournament_dir.mkdir(parents=True, exist_ok=True)
 
 	def get(self):
@@ -153,5 +165,8 @@ class CacheHandler:
 				logger.error(f"Fehler beim Löschen aller Cache-Dateien: {e}")
 
 	def get_cache_path(self):
-		"""Gebe den Pfad zur Cache-Datei zurück (für Debugging)"""
+		"""
+		Gebe den vollständigen Pfad zur Cache-Datei zurück (z.B. für Debugging oder Logging).
+		Beispiel: cache/{tournament_name}/{filename}.json
+		"""
 		return str(self.cache_file)

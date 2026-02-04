@@ -1,3 +1,69 @@
+def meldung_detail(request, event_id):
+	"""
+	Zeigt alle Spieler, die für die Meldung (Event) mit event_id gemeldet sind.
+	"""
+	from .utils.btp_wrapper import get_tournament_data
+
+	msg = get_tournament_data()
+	players = []
+	meldung_name = None
+	if msg and "Result" in msg and "Tournament" in msg["Result"]:
+		tournament = msg["Result"]["Tournament"]
+		events = tournament.get("Events", {})
+		event_list = (
+			events.get("Event", []) if isinstance(events, dict) else []
+		)
+		for event in event_list:
+			if isinstance(event, dict) and event.get("ID") == event_id:
+				meldung_name = event.get("Name")
+				break
+		entries = tournament.get("Entries", {}).get("Entry", [])
+		player_ids = set()
+		for entry in entries:
+			if entry.get("EventID") == event_id:
+				if "Player1ID" in entry:
+					player_ids.add(entry["Player1ID"])
+				if "Player2ID" in entry:
+					player_ids.add(entry["Player2ID"])
+		all_players = tournament.get("Players", {}).get("Player", [])
+		clubs = tournament.get("Clubs", {}).get("Club", [])
+		club_id_to_name = {
+			c["ID"]: c["Name"] for c in clubs if "ID" in c and "Name" in c
+		}
+		id_to_player = {p["ID"]: p for p in all_players if "ID" in p}
+		for pid in player_ids:
+			if pid in id_to_player:
+				p = id_to_player[pid]
+				name = f"{p.get('Firstname', '')} {p.get('Lastname', '')}"
+				club_ids = p.get("ClubID", [])
+				if isinstance(club_ids, int):
+					club_ids = [club_ids]
+				seen = set()
+				unique_club_ids = [
+					cid
+					for cid in club_ids
+					if not (cid in seen or seen.add(cid))
+				]
+				club_names = [
+					club_id_to_name.get(cid, f"Verein {cid}")
+					for cid in unique_club_ids
+					if cid in club_id_to_name
+				]
+				club_str = (
+					", ".join(club_names) if club_names else "Verein unbekannt"
+				)
+				players.append({"name": name, "club": club_str, "id": pid})
+			else:
+				players.append(
+					{"name": f"Unbekannt (ID {pid})", "club": "", "id": pid}
+				)
+	return render(
+		request,
+		"matchflow/meldung_detail.html",
+		{"players": players, "meldung_name": meldung_name},
+	)
+
+
 # --- Import für btp_caller_service ---
 import hashlib
 import json
@@ -14,7 +80,11 @@ from tournament_caller.tournament_caller import Caller
 
 from . import match_service
 from . import matches as matches_service
-from .utils.btp_wrapper import get_tournament_data
+from .utils.btp_wrapper import (
+	extract_and_cache_disziplinen,
+	get_tournament_data,
+)
+from .utils.cache_handler import CacheHandler
 
 # Singleton für den Service-Thread
 _caller_instance = None
@@ -376,6 +446,7 @@ def index(request):
 	"""
 	Hauptseite der Anwendung
 	Zeigt die Navigation zu allen verfügbaren Features
+	Zeigt auch den Caller-Status mit Ampel-Anzeige
 
 	Args:
 		request: Django HTTP-Request
@@ -383,7 +454,21 @@ def index(request):
 	Returns:
 		Gerenderte index.html Template
 	"""
-	return render(request, "matchflow/index.html")
+	# Zeige Caller-Status
+	caller_status = "Inaktiv"
+	ampelfarbe = "red"
+	if _caller_running:
+		caller_status = "Gestartet (läuft)"
+		ampelfarbe = "green"
+
+	return render(
+		request,
+		"matchflow/index.html",
+		{
+			"caller_status": caller_status,
+			"ampelfarbe": ampelfarbe,
+		},
+	)
 
 
 def urkunden(request):
@@ -417,12 +502,16 @@ def naechste_spiele(request):
 		return render(
 			request,
 			"matchflow/naechste_spiele.html",
-			{"spiele": [], "error": "Keine Verbindung zum BTP-Server"},
+			{
+				"spiele_nächste": [],
+				"spiele_weitere": [],
+				"error": "Keine Verbindung zum BTP-Server",
+			},
 		)
 
 	try:
-		# Hole die nächsten 2 Matches
-		upcoming = matches_service.get_upcoming_matches(msg, limit=2)
+		# Hole die nächsten 6 Matches
+		upcoming = matches_service.get_upcoming_matches(msg, limit=6)
 
 		# Formatiere die Spiele mit Spielernamen
 		spiele = []
@@ -472,11 +561,16 @@ def naechste_spiele(request):
 
 			spiele.append(match_copy)
 
+		# Teile in zwei Gruppen: nächste 3 und weitere 3
+		spiele_nächste = spiele[:3]
+		spiele_weitere = spiele[3:6]
+
 		return render(
 			request,
 			"matchflow/naechste_spiele.html",
 			{
-				"spiele": spiele,
+				"spiele_nächste": spiele_nächste,
+				"spiele_weitere": spiele_weitere,
 				"error": None,
 				"last_btp_query_time": match_service.get_last_btp_query_time(),
 			},
@@ -619,7 +713,9 @@ def ergebnis_eingabe(request, CourtID):
 	on_court_matches = matches_service.get_on_court_matches_with_names(msg)
 
 	# Finde das entsprechende Feld und Match anhand der CourtID (Court Name, z.B. "03")
-	court = next((c for c in courts if str(c.get("Name", "")) == str(CourtID)), None)
+	court = next(
+		(c for c in courts if str(c.get("Name", "")) == str(CourtID)), None
+	)
 
 	# Versuche das Match mit verschiedenen Key-Varianten zu finden
 	match = {}
@@ -792,3 +888,63 @@ def test(request):
 	Test-Seite (wird aktuell nicht verwendet)
 	"""
 	return render(request, "matchflow/urkunden.html")
+
+
+def meldungen_liste(request):
+	"""
+	Zeigt alle Meldungen (Events) als Buttons an (Events.Event[])
+	"""
+	msg = get_tournament_data()
+	tournament_name = None
+	if msg and "Result" in msg and "Tournament" in msg["Result"]:
+		tournament_name = msg["Result"]["Tournament"].get("Name", "Tournament")
+	from django.conf import settings
+
+	from .utils.btp_wrapper import set_cache_handler_singleton
+
+	# Fallback falls settings.TOURNAMENT_CACHE_DIR nicht gesetzt ist
+	cache_dir = getattr(settings, "TOURNAMENT_CACHE_DIR", None)
+	if cache_dir is None:
+		import os
+		from pathlib import Path
+
+		base_dir = getattr(
+			settings,
+			"BASE_DIR",
+			Path(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
+		)
+		cache_dir = base_dir / "cache"
+	cache_handler = CacheHandler(
+		tournament_name,
+		"disziplinen",
+		ttl=99999999,
+		cache_dir=cache_dir,
+	)
+	set_cache_handler_singleton(cache_handler)
+	if not cache_handler.cache_file.exists():
+		disziplinen = extract_and_cache_disziplinen(msg)
+	else:
+		disziplinen = cache_handler.get() or []
+	# Debug-Ausgabe: Wie viele Meldungen wurden geladen?
+	print(f"[DEBUG] Meldungen geladen: {len(disziplinen)}")
+	disziplinen_view = [
+		{"name": d.get("Name"), "id": d.get("ID")}
+		for d in disziplinen
+		if d.get("Name") and d.get("ID") is not None
+	]
+	from collections import defaultdict
+
+	grouped = defaultdict(list)
+	for d in disziplinen_view:
+		prefix = d["name"][:2].upper()
+		grouped[prefix].append(d)
+	grouped_sorted = []
+	for prefix in sorted(grouped.keys()):
+		group = sorted(grouped[prefix], key=lambda x: x["name"].lower())
+		grouped_sorted.append((prefix, group))
+	# msg für Template-Debugging mitgeben
+	return render(
+		request,
+		"matchflow/meldungen.html",
+		{"meldungen_grouped": grouped_sorted, "_debug_msg": msg, "_debug_disziplinen": disziplinen},
+	)

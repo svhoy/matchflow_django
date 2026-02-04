@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Meldungen{% endblock %}
+{% block content %}
+<h1>Meldungen</h1>
+{% for prefix, group in meldungen_grouped %}
+  <h3 style="margin-top: 1.5em; margin-bottom: 0.5em; color: #3a4a6b; font-size: 1.15em; letter-spacing: 0.05em;">{{ prefix }}</h3>
+  <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+    {% for m in group %}
+      <a href="{% url 'matchflow:meldung_detail' m.id %}" style="text-decoration: none;">
+        <button class="meldung-btn" data-meldungname="{{ m.name|slugify }}" style="padding: 12px 24px; font-size: 1.1em; border-radius: 8px; background: #e3e8f0; border: 1px solid #bfc9d9; cursor: pointer; transition: background 0.2s, color 0.2s;">
+          {{ m.name }}
+        </button>
+      </a>
+    {% endfor %}
+  </div>
+{% empty %}
+  <p>Keine Meldungen gefunden.</p>
+  <div style="color: #b00; font-size: 1.1em; margin-top: 2em;">
+    <b>Debug:</b> msg={{ _debug_msg|default:'None' }}<br>
+    disziplinen={{ _debug_disziplinen|length }} geladen
+  </div>
+{% endfor %}
+<script>
+// Markiere Meldung-Button grün, wenn alle Spieler angehakt sind (pro Meldung)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.meldung-btn').forEach(function(btn) {
+    const meldungSlug = btn.getAttribute('data-meldungname');
+    const prefix = 'player-checkbox-' + meldungSlug + '-';
+    let allChecked = true;
+    let foundAny = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(prefix)) {
+        foundAny = true;
+        if (localStorage.getItem(key) !== 'true') {
+          allChecked = false;
+          break;
+        }
+      }
+    }
+    if (foundAny && allChecked) {
+      btn.style.background = '#4caf50';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#388e3c';
+    } else {
+      btn.style.background = '#e3e8f0';
+      btn.style.color = '#222';
+      btn.style.borderColor = '#bfc9d9';
+    }
+  });
+});
+</script>
+{% endblock %}

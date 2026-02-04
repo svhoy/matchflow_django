@@ -8,6 +8,12 @@
     <div class="home-container">
         <h1>Tournament Automation</h1>
         
+        <!-- Caller Status Ampel -->
+        <div class="caller-status-info">
+            <span class="status-indicator {% if ampelfarbe == 'green' %}active{% elif ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
+            <strong>Caller Status:</strong> {{ caller_status }}
+        </div>
+        
         <div class="nav-grid">
             <div class="nav-card">
                 <a href="{% url 'matchflow:spiele' %}">🏸 Live Spiele</a>

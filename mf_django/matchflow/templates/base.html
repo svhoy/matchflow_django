@@ -22,13 +22,19 @@
 {% endblock %}
 
 {% block nav %}
-    <nav>
-        <ul>
-            <li><a href="{% url 'matchflow:home' %}">Home</a></li>
-            <li><a href="#" data-url="urkunden/" id="openSubWindow">Urkunden</a></li>
-            <li><a href="{% url 'matchflow:felder' %}">felder</a></li>
-
-        </ul>
+    <nav class="main-nav">
+        <div class="nav-container">
+            <div class="nav-brand">🏸 MatchFlow</div>
+            <ul class="nav-menu">
+                <li><a href="{% url 'matchflow:home' %}" class="nav-link">🏠 Home</a></li>
+                <li><a href="{% url 'matchflow:spiele' %}" class="nav-link">🎮 Live Spiele</a></li>
+                <li><a href="{% url 'matchflow:naechste_spiele' %}" class="nav-link">📋 Nächste</a></li>
+                <li><a href="{% url 'matchflow:felder' %}" class="nav-link">📊 Felder</a></li>
+                <li><a href="{% url 'matchflow:caller' %}" class="nav-link">📢 Caller</a></li>
+                <li><a href="#" data-url="urkunden/" id="openSubWindow" class="nav-link">🏆 Urkunden</a></li>
+                <li><a href="/meldungen/" class="nav-link">📋 Meldungen</a></li>
+            </ul>
+        </div>
     </nav>
 {% endblock %}
 <main>

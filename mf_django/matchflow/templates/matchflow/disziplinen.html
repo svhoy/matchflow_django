@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Meldungen{% endblock %}
+{% block content %}
+<h1>Meldungen</h1>
+{% for prefix, group in disziplinen_grouped %}
+  <h3 style="margin-top: 1.5em; margin-bottom: 0.5em; color: #3a4a6b; font-size: 1.15em; letter-spacing: 0.05em;">{{ prefix }}</h3>
+  <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+    {% for d in group %}
+      <a href="{% url 'matchflow:disziplin_detail' d.id %}" style="text-decoration: none;">
+        <button class="disziplin-btn" data-disziplinname="{{ d.name|slugify }}" style="padding: 12px 24px; font-size: 1.1em; border-radius: 8px; background: #e3e8f0; border: 1px solid #bfc9d9; cursor: pointer; transition: background 0.2s, color 0.2s;">
+          {{ d.name }}
+        </button>
+      </a>
+    {% endfor %}
+  </div>
+{% empty %}
+  <p>Keine Meldungen gefunden.</p>
+{% endfor %}
+<script>
+// Markiere Disziplin-Button grün, wenn alle Spieler angehakt sind (pro Disziplin)
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.disziplin-btn').forEach(function(btn) {
+    const disziplinSlug = btn.getAttribute('data-disziplinname');
+    const prefix = 'player-checkbox-' + disziplinSlug + '-';
+    let allChecked = true;
+    let foundAny = false;
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith(prefix)) {
+        foundAny = true;
+        if (localStorage.getItem(key) !== 'true') {
+          allChecked = false;
+          break;
+        }
+      }
+    }
+    if (foundAny && allChecked) {
+      btn.style.background = '#4caf50';
+      btn.style.color = '#fff';
+      btn.style.borderColor = '#388e3c';
+    } else {
+      btn.style.background = '#e3e8f0';
+      btn.style.color = '#222';
+      btn.style.borderColor = '#bfc9d9';
+    }
+  });
+});
+</script>
+{% endblock %}

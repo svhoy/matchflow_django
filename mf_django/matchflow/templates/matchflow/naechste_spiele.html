@@ -6,6 +6,8 @@ Zeigt die nächsten 5 anstehenden Matches
 {% extends "base.html" %}
 {% load static %}
 
+{% block nav %}{% endblock %}
+
 {% block content %}
 
 <div class="container live-matches-container">
@@ -25,47 +27,76 @@ Zeigt die nächsten 5 anstehenden Matches
 		</div>
 	{% endif %}
 
-	<!-- Spiele Liste -->
-	<div class="matches-grid" style="display: flex; flex-direction: column; gap: 15px; width: 90%; margin: 0 auto; align-items: center;">
-		{% if spiele %}
-			{% for match in spiele %}
-				<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
-					<div class="match-header">
-						<div class="court-name">Geplante Startzeit</div>
-						<div class="match-nr">{{ match.display_time }}</div>
-					</div>
-					<div class="match-body">
-						<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
-						<div class="players-container">
-							<div class="team">{{ match.team1_display }}</div>
-							<div class="vs-separator">VS</div>
-							<div class="team">{{ match.team2_display }}</div>
+	<!-- Zwei-Spalten Layout -->
+	<div class="two-column-matches" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 95%; margin: 0 auto; padding: 20px 0;">
+		
+		<!-- Linke Spalte: Nächste 3 Spiele -->
+		<div class="column-nächste">
+			<h2 style="text-align: left; color: #2c3e50; margin-bottom: 20px; font-size: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📋 Nächste</h2>
+			<div class="matches-column" style="display: flex; flex-direction: column; gap: 15px;">
+				{% if spiele_nächste %}
+					{% for match in spiele_nächste %}
+						<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
+							<div class="match-header">
+								<div class="court-name">Geplante Startzeit</div>
+								<div class="match-nr">{{ match.display_time }}</div>
+							</div>
+							<div class="match-body">
+								<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+								<div class="players-container">
+									<div class="team">{{ match.team1_display }}</div>
+									<div class="vs-separator">VS</div>
+									<div class="team">{{ match.team2_display }}</div>
+								</div>
+							</div>
 						</div>
+					{% endfor %}
+				{% else %}
+					<div class="empty-state">
+						<p>Keine anstehenden Spiele</p>
 					</div>
-				</div>
-			{% endfor %}
-		{% else %}
-			<div class="empty-state">
-				<p>📋 Keine anstehenden Spiele</p>
+				{% endif %}
 			</div>
-		{% endif %}
+		</div>
+
+		<!-- Rechte Spalte: Weitere 3 Spiele -->
+		<div class="column-weitere">
+			<h2 style="text-align: left; color: #2c3e50; margin-bottom: 20px; font-size: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📌 Weitere</h2>
+			<div class="matches-column" style="display: flex; flex-direction: column; gap: 15px;">
+				{% if spiele_weitere %}
+					{% for match in spiele_weitere %}
+						<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
+							<div class="match-header">
+								<div class="court-name">Geplante Startzeit</div>
+								<div class="match-nr">{{ match.display_time }}</div>
+							</div>
+							<div class="match-body">
+								<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+								<div class="players-container">
+									<div class="team">{{ match.team1_display }}</div>
+									<div class="vs-separator">VS</div>
+									<div class="team">{{ match.team2_display }}</div>
+								</div>
+							</div>
+						</div>
+					{% endfor %}
+				{% else %}
+					<div class="empty-state">
+						<p>Keine weiteren Spiele</p>
+					</div>
+				{% endif %}
+			</div>
+		</div>
+
 	</div>
 
-	<!-- Zurück Button -->
-	<div style="margin-top: 30px; text-align: center;">
-		<a href="{% url 'matchflow:home' %}" style="
-			display: inline-block;
-			padding: 12px 24px;
-			background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-			color: white;
-			text-decoration: none;
-			border-radius: 8px;
-			font-weight: 500;
-			box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-		">
-			← Zurück zur Startseite
-		</a>
-	</div>
+	<!-- Fallback: Wenn keine Spiele vorhanden -->
+	{% if not spiele_nächste and not spiele_weitere %}
+		<div class="empty-state" style="text-align: center; padding: 40px;">
+			<p style="font-size: 1.2em;">📋 Keine anstehenden Spiele</p>
+		</div>
+	{% endif %}
+
 </div>
 
 {% endblock %}

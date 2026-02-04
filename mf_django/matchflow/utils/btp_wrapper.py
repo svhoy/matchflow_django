@@ -47,8 +47,10 @@ def set_cache_handler_singleton(handler):
 
 def fetch_and_cache_tournament_data(handler):
 	"""Hole Turnierdaten vom BTP und speichere sie im CacheHandler"""
-	connector = get_connector(host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
-	                          password=getattr(settings, "BTP_CLIENT_PASSWORD", ""))
+	connector = get_connector(
+		host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
+		password=getattr(settings, "BTP_CLIENT_PASSWORD", ""),
+	)
 
 	try:
 		msg = connector.send(
@@ -79,7 +81,9 @@ def _get_tournament_name_from_data(msg):
 	except (KeyError, TypeError):
 		pass
 	except Exception as e:
-		logger.error(f"Fehler beim Extrahieren des Turniernamen: {e}", exc_info=True)
+		logger.error(
+			f"Fehler beim Extrahieren des Turniernamen: {e}", exc_info=True
+		)
 
 	# Fallback
 	return "Tournament"
@@ -110,8 +114,10 @@ def get_tournament_data():
 			logger.warning("Cache-Datei existiert aber Daten sind None/leer")
 	# Schritt 2: Cache ungültig oder nicht vorhanden -> von BTP abrufen
 	logger.info("Cache nicht gültig, frage Turnier-Daten von BTP ab...")
-	connector = get_connector(host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
-	                          password=getattr(settings, "BTP_CLIENT_PASSWORD", ""))
+	connector = get_connector(
+		host=getattr(settings, "BTP_CLIENT_IP", "127.0.0.1"),
+		password=getattr(settings, "BTP_CLIENT_PASSWORD", ""),
+	)
 
 	try:
 		msg = connector.send(
@@ -141,3 +147,38 @@ def get_tournament_data():
 		"✗ Keine Daten verfügbar: BTP nicht erreichbar und kein Cache vorhanden"
 	)
 	return None
+
+
+def extract_and_cache_disziplinen(msg):
+	"""
+	Extrahiert alle Disziplinen (Events) aus den Turnierdaten und speichert sie als disziplinen.json im Cache.
+	"""
+	# Wenn kein CacheHandler übergeben wurde, nutze den Singleton
+	global _cache_handler_singleton
+	cache_handler = _cache_handler_singleton
+	if cache_handler is None:
+		raise RuntimeError("CacheHandler Singleton nicht initialisiert!")
+
+	# Turniername extrahieren und im CacheHandler setzen
+	tournament_name = _get_tournament_name_from_data(msg)
+	cache_handler.tournament_name = tournament_name
+	cache_handler.tournament_dir = cache_handler.cache_dir / tournament_name
+	cache_handler.cache_file = (
+		cache_handler.tournament_dir / f"{cache_handler.filename}.json"
+	)
+
+	disziplinen = []
+	if msg and "Result" in msg and "Tournament" in msg["Result"]:
+		tournament = msg["Result"]["Tournament"]
+		events = tournament.get("Events", {})
+		event_list = (
+			events.get("Event", []) if isinstance(events, dict) else []
+		)
+		for event in event_list:
+			if isinstance(event, dict):
+				eid = event.get("ID")
+				name = event.get("Name")
+				if eid is not None and name:
+					disziplinen.append({"ID": eid, "Name": name})
+	cache_handler.set(disziplinen)
+	return disziplinen

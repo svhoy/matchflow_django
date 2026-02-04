@@ -29,4 +29,11 @@ urlpatterns = [
 	path("ergebnis/<str:CourtID>/", views.ergebnis_eingabe, name="ergebnis"),
 	# Test-Seite
 	path("test/", views.urkunden, name="test"),
+	# Meldungen-Liste
+	path("meldungen/", views.meldungen_liste, name="meldungen_liste"),
+	path(
+		"meldungen/<int:event_id>/",
+		views.meldung_detail,
+		name="meldung_detail",
+	),
 ]
