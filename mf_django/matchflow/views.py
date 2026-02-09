@@ -81,7 +81,6 @@ from tournament_caller.tournament_caller import Caller
 from . import match_service
 from . import matches as matches_service
 from .utils.btp_wrapper import (
-	extract_and_cache_disziplinen,
 	get_tournament_data,
 )
 from .utils.cache_handler import CacheHandler
@@ -914,6 +913,9 @@ def meldungen_liste(request):
 			Path(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))),
 		)
 		cache_dir = base_dir / "cache"
+	# Fallback für None-Turniername
+	if not tournament_name:
+		tournament_name = "Tournament"
 	cache_handler = CacheHandler(
 		tournament_name,
 		"disziplinen",
@@ -921,11 +923,20 @@ def meldungen_liste(request):
 		cache_dir=cache_dir,
 	)
 	set_cache_handler_singleton(cache_handler)
-	if not cache_handler.cache_file.exists():
-		disziplinen = extract_and_cache_disziplinen(msg)
-	else:
-		disziplinen = cache_handler.get() or []
-	# Debug-Ausgabe: Wie viele Meldungen wurden geladen?
+	# Extrahiere Disziplinen IMMER aus den aktuellen Turnierdaten (msg)
+	disziplinen = []
+	if msg and "Result" in msg and "Tournament" in msg["Result"]:
+		tournament = msg["Result"]["Tournament"]
+		events = tournament.get("Events", {})
+		event_list = (
+			events.get("Event", []) if isinstance(events, dict) else []
+		)
+		for event in event_list:
+			if isinstance(event, dict):
+				eid = event.get("ID")
+				name = event.get("Name")
+				if eid is not None and name:
+					disziplinen.append({"ID": eid, "Name": name})
 	print(f"[DEBUG] Meldungen geladen: {len(disziplinen)}")
 	disziplinen_view = [
 		{"name": d.get("Name"), "id": d.get("ID")}
@@ -948,7 +959,7 @@ def meldungen_liste(request):
 		"matchflow/meldungen.html",
 		{
 			"meldungen_grouped": grouped_sorted,
-			"_debug_msg": msg,
-			"_debug_disziplinen": disziplinen,
+			"debug_msg": msg,
+			"debug_disziplinen": disziplinen,
 		},
 	)
