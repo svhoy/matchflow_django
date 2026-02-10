@@ -167,3 +167,6 @@ vite.config.ts.timestamp-*
 
 # Cache
 cache/
+
+# MacOS
+.DS_Store

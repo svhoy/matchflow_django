@@ -18,7 +18,7 @@ async function createWindow() {
     });
 
     main_window.loadURL("http://127.0.0.1:8000/");
-    //main_window.webContents.openDevTools();
+    main_window.webContents.openDevTools();
 }
 
 

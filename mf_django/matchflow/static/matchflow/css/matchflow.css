@@ -6,8 +6,8 @@
 }
 
 /* Alte body-Styles nur für Legacy-Seiten */
-.legacy-layout html, 
-.legacy-layout body {
+html,
+body {
     font-family: Arial, Helvetica, sans-serif;
     color: light-dark(var(--dark-grey), var(--light-grey));
     background-color: light-dark(var(--light-grey), var(--dark-grey));
@@ -32,7 +32,7 @@ footer {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 1rem;
-    background-color: grey;
+    background-color: var(--light-grey);
 }
 
 .court {
@@ -295,9 +295,15 @@ body {
 }
 
 @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-5px); }
-    75% { transform: translateX(5px); }
+    0%, 100% {
+        transform: translateX(0);
+    }
+    25% {
+        transform: translateX(-5px);
+    }
+    75% {
+        transform: translateX(5px);
+    }
 }
 
 .button-container {
