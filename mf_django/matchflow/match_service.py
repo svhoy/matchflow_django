@@ -11,6 +11,9 @@ from pathlib import Path
 
 from django.conf import settings
 
+from btp_connector import btp_connector
+from btp_connector.utils import btp_msg
+
 # Logger für Tournament Automation
 logger = logging.getLogger("tournament_automation")
 
@@ -90,9 +93,6 @@ def get_matches() -> dict:
 	if str(btp_connector_path) not in sys.path:
 		sys.path.insert(0, str(btp_connector_path))
 
-	from btp_connector import btp_connector
-	from btp_connector.utils import btp_msg
-
 	# Erstelle neue BTP-Verbindung
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
 	btp_conn.login()
@@ -139,19 +139,16 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 	if str(btp_connector_path) not in sys.path:
 		sys.path.insert(0, str(btp_connector_path))
 
-	from btp_connector import btp_connector
-	from btp_connector.utils import btp_msg
-
 	try:
 		# Erstelle neue BTP-Verbindung
 		logger.info(
-			f"🟢 Erstelle BTP-Verbindung zu {settings.BTP_CLIENT_IP}:9901"
+			f"Erstelle BTP-Verbindung zu {settings.BTP_CLIENT_IP}:9901"
 		)
 		btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
 		logger.info("🔑 Melde mich am BTP-Server an...")
 		btp_conn.login()
 		logger.info(
-			f"✅ Login erfolgreich! Unicode-Key: {btp_conn.unicode_key}"
+			f"Login erfolgreich! Unicode-Key: {btp_conn.unicode_key}"
 		)
 
 		# Erstelle Update-Request
@@ -231,12 +228,12 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 		)
 
 		# Sende das Update an BTP
-		logger.info("📤 Sende Update an BTP-Server...")
+		logger.info("Sende Update an BTP-Server...")
 		btp_conn.send(update_request)
-		logger.info("✅ Update erfolgreich an BTP-Server gesendet!")
+		logger.info("Update erfolgreich an BTP-Server gesendet!")
 
 	except Exception as e:
-		logger.error(f"❌ FEHLER in send_result(): {e}", exc_info=True)
+		logger.error(f"FEHLER in send_result(): {e}", exc_info=True)
 
 
 def check_set_valid(score1: int, score2: int) -> bool:

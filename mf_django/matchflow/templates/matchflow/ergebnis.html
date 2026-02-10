@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block nav %}
+{% endblock %}
+
 {% block content %}
 <div class="container ergebnis-container">
 	<h1>Ergebnis für Feld {{ feld }}</h1>
@@ -52,7 +55,6 @@
 				<tr>
 					<td colspan="4" class="button-container">
 						<button type="submit">✓ Ergebnis bestätigen</button>
-						<a href="{% url 'matchflow:spiele' %}" class="back-btn">← Zurück zur Übersicht</a>
 					</td>
 				</tr>
 			</tfoot>
@@ -64,90 +66,14 @@
 	</p>
 </div>
 
-<!-- WebSocket Script für NFC Scanner Integration -->
 <script>
-(function() {
-	const nfcInfoDiv = document.getElementById('nfc-scanned-info');
-	const nfcUrlDisplay = document.getElementById('nfc-url-display');
-	let ws = null;
-	
-	// WebSocket URL basierend auf aktuellem Host
-	const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-	const wsUrl = `${protocol}//${window.location.host}/ws/nfc-scans/`;
-	
-	function connectWebSocket() {
-		console.log('🔌 Verbinde zu NFC WebSocket:', wsUrl);
-		
-		try {
-			ws = new WebSocket(wsUrl);
-			
-			ws.onopen = function() {
-				console.log('✅ NFC WebSocket verbunden');
-				nfcInfoDiv.style.display = 'none'; // Verstecke bis zum ersten Scan
-			};
-			
-			ws.onmessage = function(event) {
-				try {
-					const data = JSON.parse(event.data);
-					console.log('📟 NFC Daten empfangen:', data);
-					
-					const url = data.url || '';
-					
-					// Zeige die gescannte Info an
-					nfcUrlDisplay.textContent = url;
-					nfcInfoDiv.style.display = 'block';
-					
-					// Versuche aus URL wie "/ergebnis/1" die Match-ID zu extrahieren
-					extractAndFillForm(url);
-					
-					// Nach 3 Sekunden verstecke die Info wieder
-					setTimeout(() => {
-						nfcInfoDiv.style.display = 'none';
-					}, 3000);
-					
-				} catch (e) {
-					console.error('❌ Fehler beim Parsen NFC-Daten:', e);
-				}
-			};
-			
-			ws.onerror = function(error) {
-				console.error('❌ WebSocket Fehler:', error);
-			};
-			
-			ws.onclose = function() {
-				console.log('❌ WebSocket geschlossen, versuche in 3 Sekunden erneut...');
-				setTimeout(connectWebSocket, 3000);
-			};
-			
-		} catch (e) {
-			console.error('❌ WebSocket Verbindungsfehler:', e);
-			setTimeout(connectWebSocket, 3000);
-		}
-	}
-	
-	function extractAndFillForm(url) {
-		// Beispiele: "/ergebnis/1" oder "/ergebnis_eintragen"
-		// Aktuell die URL einfach nur anzeigen
-		// In Zukunft könnten wir hier aus der URL Parameter extrahieren
-		// und automatisch das Formular ausfüllen
-		console.log('📝 Extracted URL:', url);
-		
-		// Optional: Bei Bedarf könnte hier automatisches Ausfüllen implementiert werden
-		// z.B. fetch der Match-Daten für diese ID und automatisches Ausfüllen
-	}
-	
-	// Starte WebSocket beim Laden der Seite
-	console.log('🚀 NFC Scanner initialisiert');
-	connectWebSocket();
-	
-	// Cleanup beim Unload
-	window.addEventListener('beforeunload', function() {
-		if (ws && ws.readyState === WebSocket.OPEN) {
-			ws.close();
-		}
-	});
-})();
+	// Konfiguration für nfc-scanner-ergebnis.js
+	const NFC_CONFIG = {
+		infoDiv: 'nfc-scanned-info',
+		urlDisplay: 'nfc-url-display'
+	};
 </script>
+<script src="{% static 'matchflow/js/nfc-scanner-ergebnis.js' %}"></script>
 
 <style>
 	#nfc-scanned-info {

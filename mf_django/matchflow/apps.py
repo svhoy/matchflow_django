@@ -37,13 +37,6 @@ class MatchflowConfig(AppConfig):
 		if len(sys.argv) > 1 and sys.argv[1] in _skip_commands:
 			skip_btp = True
 
-		# Wenn bereits ein Cache-Basisordner existiert, nimm den ersten Unterordner als Turniername
-		cache_base = Path(cache_dir)
-		if cache_base.exists():
-			dirs = sorted([d for d in cache_base.iterdir() if d.is_dir()])
-			if dirs:
-				tournament_name = dirs[0].name
-
 		# Erstelle temporären Handler (wird ggf. später durch namensechten Handler ersetzt)
 		handler = CacheHandler(
 			tournament_name=tournament_name,

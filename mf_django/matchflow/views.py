@@ -1,3 +1,34 @@
+# --- Import für btp_caller_service ---
+import hashlib
+import json
+import logging
+import os
+import threading
+import time
+
+from asgiref.sync import async_to_sync
+from btp_connector.utils import btp_utils
+from channels.layers import get_channel_layer
+from django.conf import settings
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
+from tournament_caller.tournament_caller import Caller
+
+from . import match_service
+from . import matches as matches_service
+from .utils.btp_wrapper import (
+	get_tournament_data,
+)
+from .utils.cache_handler import CacheHandler
+
+# Singleton für den Service-Thread
+_caller_instance = None
+_caller_running = False
+_caller_thread = None
+_caller_stop_event = threading.Event()
+
+
 def meldung_detail(request, event_id):
 	"""
 	Zeigt alle Spieler, die für die Meldung (Event) mit event_id gemeldet sind.
@@ -62,37 +93,6 @@ def meldung_detail(request, event_id):
 		"matchflow/meldung_detail.html",
 		{"players": players, "meldung_name": meldung_name},
 	)
-
-
-# --- Import für btp_caller_service ---
-import hashlib
-import json
-import logging
-import os
-import threading
-import time
-
-from asgiref.sync import async_to_sync
-from btp_connector.utils import btp_utils
-from channels.layers import get_channel_layer
-from django.conf import settings
-from django.http import HttpResponse, JsonResponse
-from django.shortcuts import redirect, render
-from django.views.decorators.csrf import csrf_exempt
-from tournament_caller.tournament_caller import Caller
-
-from . import match_service
-from . import matches as matches_service
-from .utils.btp_wrapper import (
-	get_tournament_data,
-)
-from .utils.cache_handler import CacheHandler
-
-# Singleton für den Service-Thread
-_caller_instance = None
-_caller_running = False
-_caller_thread = None
-_caller_stop_event = threading.Event()
 
 
 # --- NFC Scanner Endpoint ---
@@ -621,18 +621,24 @@ def naechste_spiele(request):
 			match_copy["team2_display"] = team2
 
 			# Extrahiere Startzeit
-			start_time = match.get("StartTime") or match.get("PlannedTime")
-			if start_time:
-				time_str = str(start_time)
-				if " " in time_str:
-					time_part = time_str.split(" ")[1]
-					hour_minute = time_part.split(":")[0:2]
-					match_copy["display_time"] = ":".join(hour_minute)
-				else:
-					match_copy["display_time"] = time_str
-			else:
-				match_copy["display_time"] = "-"
+			planned_time = match.get("PlannedTime")
+			if planned_time:
+				time_str = str(planned_time)
+				try:
+					# Trenne Datum und Zeit (Format: "2025-09-12T11:44:10.929000")
+					if "T" in time_str:
+						time_part = time_str.split("T")[1]  # "11:44:10.929000"
+					elif " " in time_str:
+						time_part = time_str.split(" ")[1]  # "11:44:10.929000"
+					else:
+						time_part = time_str
 
+					# Extrahiere hh:mm
+					hh_mm = ":".join(time_part.split(":")[0:2])  # "11:44"
+					display_time = hh_mm
+				except:
+					display_time = "-"
+			match_copy["display_time"] = display_time
 			spiele.append(match_copy)
 
 		# Teile in zwei Gruppen: nächste 3 und weitere 3

@@ -481,6 +481,7 @@ button[type="submit"]:active,
 .court-name {
     font-size: 1.1em;
     font-weight: 700;
+    color: #ebf3f3;
     flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -804,6 +805,7 @@ button[type="submit"]:active,
     flex: 1;
     min-width: 200px;
     padding: 8px;
+    background: #898b89;
     border: 1px solid #ddd;
     border-radius: 4px;
     font-size: 1em;
@@ -871,13 +873,15 @@ button[type="submit"]:active,
 
 .match-header {
     font-weight: bold;
-    margin-bottom: 10px;
-    color: #1976d2;
+    padding: 12px 15px;
+    color: white;
+    background: linear-gradient(135deg, #2c3e50 0%, #2c3e50 100%);
     display: flex;
     justify-content: space-between;
     align-items: center;
+    border-radius: 8px 8px 0 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
-
 .reset-btn {
     padding: 4px 8px;
     background: #ccc;
@@ -919,21 +923,21 @@ button[type="submit"]:active,
 }
 
 .team-btn.team1 {
-    background: #bbdefb;
-    border-color: #1976d2;
+    background: #ccc;
+    border-color: #26333f;
 }
 
 .team-btn.team1:hover {
-    background: #90caf9;
+    background: #bbb;
 }
 
 .team-btn.team2 {
-    background: #c8e6c9;
-    border-color: #388e3c;
+    background: #ccc;
+    border-color: #26333f;
 }
 
 .team-btn.team2:hover {
-    background: #a5d6a7;
+    background: #bbb;
 }
 
 .vs-divider {
