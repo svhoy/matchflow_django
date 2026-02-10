@@ -11,6 +11,7 @@ from datetime import datetime
 
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
+from channels.layers import get_channel_layer
 
 from . import matches as matches_service
 
@@ -109,3 +110,57 @@ class LiveMatchesConsumer(AsyncWebsocketConsumer):
 				# Logge Fehler und versuche es in 30 Sekunden erneut
 				logger.error("Error in _send_updates: %s", exc, exc_info=True)
 				await asyncio.sleep(30)
+
+
+class NFCScannedConsumer(AsyncWebsocketConsumer):
+	"""
+	WebSocket Consumer für NFC-Scan Events
+
+	Funktionsweise:
+	1. Client verbindet sich zu ws://localhost/ws/nfc-scans/
+	2. NFC-Scanner sendet POST-Request an /nfc/scan/
+	3. Django sendet Nachricht via Channel Layer an alle verbundenen Clients
+	4. Client empfängt den gescannten Link im Browser
+	"""
+
+	async def connect(self):
+		"""
+		Wird aufgerufen wenn ein Client sich verbindet
+		Tritt der 'nfc_scans' Gruppe bei für Broadcasting
+		"""
+		self.channel_layer = get_channel_layer()
+		self.group_name = "nfc_scans"
+
+		# Tritt der Gruppe bei
+		await self.channel_layer.group_add(self.group_name, self.channel_name)
+
+		# Akzeptiere die WebSocket-Verbindung
+		await self.accept()
+		logger.info("NFC Scanner WebSocket connected")
+
+	async def disconnect(self, close_code):
+		"""
+		Wird aufgerufen wenn ein Client disconnected
+		Tritt der Gruppe aus
+		"""
+		if hasattr(self, "channel_layer") and hasattr(self, "group_name"):
+			await self.channel_layer.group_discard(
+				self.group_name, self.channel_name
+			)
+		logger.info("NFC Scanner WebSocket disconnected: %s", close_code)
+
+	async def nfc_message_receive(self, event):
+		"""
+		Handler für Nachrichten von der 'nfc_scans' Gruppe
+
+		Wird aufgerufen wenn das API-Endpoint eine Nachricht broadcastet
+		Sendet die Daten an den WebSocket-Client
+
+		Args:
+			event: Dict mit { 'message': { 'uid': ..., 'url': ... } }
+		"""
+		message = event.get("message", {})
+
+		# Sende die NFC-Daten an den Client
+		await self.send(text_data=json.dumps(message))
+		logger.debug("NFC message sent: %s", message)

@@ -5,6 +5,15 @@
 <div class="container ergebnis-container">
 	<h1>Ergebnis für Feld {{ feld }}</h1>
 	
+	<!-- NFC Scanner Info - zeigt gescannte Links an -->
+	<div id="nfc-scanned-info" style="display: none; padding: 15px; margin-bottom: 20px; border: 2px solid #4CAF50; border-radius: 5px; background-color: #f0f8f4;">
+		<strong style="color: #2d7a3d;">📱 NFC Tag gescannt:</strong>
+		<div id="nfc-url-display" style="margin-top: 10px; font-size: 18px; color: #1a5a2d; font-weight: bold;">-</div>
+		<div style="margin-top: 10px; font-size: 12px; color: #666;">
+			<em>Gescannter Link wird automatisch in das Formular eingefügt...</em>
+		</div>
+	</div>
+	
 	<!-- Fehlermeldung anzeigen wenn vorhanden -->
 	{% if error %}
 		<div class="error-message">{{ error }}</div>
@@ -54,4 +63,106 @@
 		* Satz 3 ist optional und nur bei Gleichstand (1:1) nach zwei Sätzen auszufüllen
 	</p>
 </div>
+
+<!-- WebSocket Script für NFC Scanner Integration -->
+<script>
+(function() {
+	const nfcInfoDiv = document.getElementById('nfc-scanned-info');
+	const nfcUrlDisplay = document.getElementById('nfc-url-display');
+	let ws = null;
+	
+	// WebSocket URL basierend auf aktuellem Host
+	const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+	const wsUrl = `${protocol}//${window.location.host}/ws/nfc-scans/`;
+	
+	function connectWebSocket() {
+		console.log('🔌 Verbinde zu NFC WebSocket:', wsUrl);
+		
+		try {
+			ws = new WebSocket(wsUrl);
+			
+			ws.onopen = function() {
+				console.log('✅ NFC WebSocket verbunden');
+				nfcInfoDiv.style.display = 'none'; // Verstecke bis zum ersten Scan
+			};
+			
+			ws.onmessage = function(event) {
+				try {
+					const data = JSON.parse(event.data);
+					console.log('📟 NFC Daten empfangen:', data);
+					
+					const url = data.url || '';
+					
+					// Zeige die gescannte Info an
+					nfcUrlDisplay.textContent = url;
+					nfcInfoDiv.style.display = 'block';
+					
+					// Versuche aus URL wie "/ergebnis/1" die Match-ID zu extrahieren
+					extractAndFillForm(url);
+					
+					// Nach 3 Sekunden verstecke die Info wieder
+					setTimeout(() => {
+						nfcInfoDiv.style.display = 'none';
+					}, 3000);
+					
+				} catch (e) {
+					console.error('❌ Fehler beim Parsen NFC-Daten:', e);
+				}
+			};
+			
+			ws.onerror = function(error) {
+				console.error('❌ WebSocket Fehler:', error);
+			};
+			
+			ws.onclose = function() {
+				console.log('❌ WebSocket geschlossen, versuche in 3 Sekunden erneut...');
+				setTimeout(connectWebSocket, 3000);
+			};
+			
+		} catch (e) {
+			console.error('❌ WebSocket Verbindungsfehler:', e);
+			setTimeout(connectWebSocket, 3000);
+		}
+	}
+	
+	function extractAndFillForm(url) {
+		// Beispiele: "/ergebnis/1" oder "/ergebnis_eintragen"
+		// Aktuell die URL einfach nur anzeigen
+		// In Zukunft könnten wir hier aus der URL Parameter extrahieren
+		// und automatisch das Formular ausfüllen
+		console.log('📝 Extracted URL:', url);
+		
+		// Optional: Bei Bedarf könnte hier automatisches Ausfüllen implementiert werden
+		// z.B. fetch der Match-Daten für diese ID und automatisches Ausfüllen
+	}
+	
+	// Starte WebSocket beim Laden der Seite
+	console.log('🚀 NFC Scanner initialisiert');
+	connectWebSocket();
+	
+	// Cleanup beim Unload
+	window.addEventListener('beforeunload', function() {
+		if (ws && ws.readyState === WebSocket.OPEN) {
+			ws.close();
+		}
+	});
+})();
+</script>
+
+<style>
+	#nfc-scanned-info {
+		animation: slideIn 0.3s ease-out;
+	}
+	
+	@keyframes slideIn {
+		from {
+			opacity: 0;
+			transform: translateY(-10px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>
 {% endblock %}

@@ -72,10 +72,13 @@ import os
 import threading
 import time
 
+from asgiref.sync import async_to_sync
 from btp_connector.utils import btp_utils
+from channels.layers import get_channel_layer
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.csrf import csrf_exempt
 from tournament_caller.tournament_caller import Caller
 
 from . import match_service
@@ -90,6 +93,76 @@ _caller_instance = None
 _caller_running = False
 _caller_thread = None
 _caller_stop_event = threading.Event()
+
+
+# --- NFC Scanner Endpoint ---
+@csrf_exempt
+def nfc_scan(request):
+	"""
+	API Endpoint für NFC-Scanner
+	Empfängt gescannte NFC-Tag-Daten und broadcastet sie via WebSocket
+
+	POST /nfc/scan/
+	Content-Type: application/json
+	{
+		"uid": "ABC123...",
+		"url": "/ergebnis/1"
+	}
+
+	Returns:
+		JSON: {"status": "ok"} wenn erfolgreich
+	"""
+	if request.method == "POST":
+		try:
+			# Parse JSON body
+			data = json.loads(request.body)
+			uid = data.get("uid")
+			url = data.get("url")
+
+			if not uid or not url:
+				return JsonResponse(
+					{"error": "Missing uid or url"}, status=400
+				)
+
+			# Broadcast via WebSocket Channel Layer
+			channel_layer = get_channel_layer()
+			async_to_sync(channel_layer.group_send)(
+				"nfc_scans",
+				{
+					"type": "nfc.message.receive",
+					"message": {
+						"uid": uid,
+						"url": url,
+						"timestamp": time.time(),
+					},
+				},
+			)
+
+			logging.info(f"✅ NFC Scan gescannt: {uid} -> {url}")
+			return JsonResponse({"status": "ok"})
+
+		except json.JSONDecodeError:
+			return JsonResponse({"error": "Invalid JSON"}, status=400)
+		except Exception as e:
+			logging.error(f"❌ NFC Endpoint Error: {e}")
+			return JsonResponse({"error": str(e)}, status=500)
+
+	return JsonResponse({"error": "Method not allowed"}, status=405)
+
+
+def ergebnis_eintragen(request):
+	"""
+	Generische Ergebnis-Eingabe Seite ohne festes Feld
+
+	Funktionsweise:
+	1. Zeigt leere Seite mit "Warte auf NFC-Tag" Nachricht
+	2. WebSocket verbindet sich zu ws/nfc-scans/
+	3. NFC-Tag wird gescannt -> Browser empfängt die URL
+	4. JavaScript navigiert zur tatsächlichen ergebnis/<CourtID>/ Seite
+
+	GET /ergebnis_eintragen/ → Zeigt Warte-Seite
+	"""
+	return render(request, "matchflow/ergebnis_eintragen.html")
 
 
 def _run_caller_loop():
@@ -236,9 +309,11 @@ def caller(request):
 
 			# Sortiere nach CourtID
 			live_matches.sort(
-				key=lambda m: int(m.get("CourtID", 0))
-				if str(m.get("CourtID", "")).isdigit()
-				else 0
+				key=lambda m: (
+					int(m.get("CourtID", 0))
+					if str(m.get("CourtID", "")).isdigit()
+					else 0
+				)
 			)
 	except Exception as e:
 		logging.error(f"Fehler beim Laden der Live-Matches: {e}")
@@ -830,8 +905,8 @@ def ergebnis_eingabe(request, CourtID):
 						CourtID, match, winner + 1, sets_clean
 					)
 
-					# Redirect zur Live-Matches Seite
-					return redirect("matchflow:spiele")
+					# Redirect zurück zur NFC-Warte-Seite (für nächsten Tag)
+					return redirect("matchflow:ergebnis_eintragen")
 
 	# Bereite Spielernamen für die Anzeige vor
 	team1 = "-"

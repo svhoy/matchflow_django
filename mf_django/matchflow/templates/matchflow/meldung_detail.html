@@ -52,9 +52,12 @@
 .player-table tbody tr:hover {
   background: #f0f7ff;
 }
-.player-name.strikethrough {
-  text-decoration: line-through;
-  color: #888;
+.player-name.checked {
+  color: #27ae60;
+  font-weight: 600;
+  background: #d5f4e6;
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
 }
 .player-club {
   color: #888;
@@ -85,9 +88,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (saved === 'false') checkbox.checked = false;
     function update() {
       if (checkbox.checked) {
-        label.classList.add('strikethrough');
+        label.classList.add('checked');
       } else {
-        label.classList.remove('strikethrough');
+        label.classList.remove('checked');
       }
       localStorage.setItem(keyPrefix + pid, checkbox.checked);
     }

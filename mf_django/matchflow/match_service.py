@@ -3,13 +3,13 @@ Service-Modul für Match-Verwaltung und BTP-Integration
 Kümmert sich um die Kommunikation mit dem BTP-System
 """
 
+import logging
 import sys
 import time
-import logging
-from pathlib import Path
 from datetime import datetime
-from django.conf import settings
+from pathlib import Path
 
+from django.conf import settings
 
 # Logger für Tournament Automation
 logger = logging.getLogger("tournament_automation")
@@ -126,6 +126,10 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 	    winner: Gewinner-Team (1 oder 2)
 	    sets: Liste von Sätzen, z.B. [[21, 19], [21, 18], [0, 0]]
 	"""
+	logger.info(
+		f"🔵 send_result() aufgerufen für Court {court_id}, Winner: {winner}"
+	)
+
 	# Importiere btp_connector
 	btp_connector_path = (
 		Path(__file__).resolve().parent.parent.parent.parent.parent
@@ -138,65 +142,101 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 	from btp_connector import btp_connector
 	from btp_connector.utils import btp_msg
 
-	# Erstelle neue BTP-Verbindung
-	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
+	try:
+		# Erstelle neue BTP-Verbindung
+		logger.info(
+			f"🟢 Erstelle BTP-Verbindung zu {settings.BTP_CLIENT_IP}:9901"
+		)
+		btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
+		logger.info("🔑 Melde mich am BTP-Server an...")
+		btp_conn.login()
+		logger.info(
+			f"✅ Login erfolgreich! Unicode-Key: {btp_conn.unicode_key}"
+		)
 
-	# Erstelle Update-Request
-	update_request = btp_msg.get_score_update_dict(btp_conn.unicode_key)
+		# Erstelle Update-Request
+		logger.info("📋 Erstelle Update-Request...")
+		update_request = btp_msg.get_score_update_dict(
+			settings.BTP_CLIENT_IP, btp_conn.unicode_key
+		)
 
-	# Setze Court-Informationen
-	update_request["Update"]["Tournament"]["Courts"]["Court"] = {
-		"ID": court_id,
-		"Name": court_id,
-		"MatchID": 0,
-	}
+		# Setze Court-Informationen
+		update_request["Update"]["Tournament"]["Courts"]["Court"] = {
+			"ID": court_id,
+			"Name": court_id,
+			"MatchID": 0,
+		}
+		logger.info(f"✅ Court-Info gesetzt: {court_id}")
 
-	# Extrahiere Spieler aus Match (werden separat gesendet)
-	players = match.pop("players")
-	match.pop("complete", None)
-	match.pop("discipline_name", None)
+		# Extrahiere Spieler aus Match (werden separat gesendet)
+		players = match.pop("players", [])
+		match.pop("complete", None)
+		match.pop("discipline_name", None)
 
-	# Setze Match-Informationen
-	update_request["Update"]["Tournament"]["Matches"] = {
-		"Match": match,
-	}
-	update_request["Update"]["Tournament"]["Matches"]["Match"]["Winner"] = (
-		winner
-	)
-	update_request["Update"]["Tournament"]["Matches"]["Match"][
-		"ForwardLoser"
-	] = True
+		# Setze Match-Informationen
+		update_request["Update"]["Tournament"]["Matches"] = {
+			"Match": match,
+		}
+		update_request["Update"]["Tournament"]["Matches"]["Match"][
+			"Winner"
+		] = winner
+		update_request["Update"]["Tournament"]["Matches"]["Match"][
+			"ForwardLoser"
+		] = True
+		logger.info(f"✅ Match-Info gesetzt. Winner: {winner}")
 
-	# Füge Sätze hinzu (nur wenn beide Scores != -1)
-	update_request["Update"]["Tournament"]["Matches"]["Match"]["Sets"] = {
-		"Set": []
-	}
-	for result_set in sets:
-		if result_set[0] != -1 and result_set[1] != -1:
-			update_request["Update"]["Tournament"]["Matches"]["Match"]["Sets"][
-				"Set"
-			].append(
-				{
-					"T1": result_set[0],
-					"T2": result_set[1],
-				}
-			)
+		# Füge Sätze hinzu (nur wenn beide Scores != -1)
+		update_request["Update"]["Tournament"]["Matches"]["Match"]["Sets"] = {
+			"Set": []
+		}
+		for idx, result_set in enumerate(sets):
+			logger.info(f"  Satz {idx + 1}: {result_set[0]}-{result_set[1]}")
+			if result_set[0] != -1 and result_set[1] != -1:
+				update_request["Update"]["Tournament"]["Matches"]["Match"][
+					"Sets"
+				]["Set"].append(
+					{
+						"T1": result_set[0],
+						"T2": result_set[1],
+					}
+				)
+		logger.info(
+			f"✅ {len(update_request['Update']['Tournament']['Matches']['Match']['Sets']['Set'])} Sätze hinzugefügt"
+		)
 
-	# Aktualisiere LastTimeOnCourt für alle Spieler
-	last_time_on_court = datetime.now()
-	for team in players:
-		for player in team:
-			player["LastTimeOnCourt"] = last_time_on_court
-			update_request["Update"]["Tournament"]["Players"]["Player"].append(
-				player
-			)
+		# Aktualisiere LastTimeOnCourt für alle Spieler
+		last_time_on_court = datetime.now()
+		logger.info(
+			f"📝 Verarbeite {len(players)} Teams mit insgesamt ? Spielern..."
+		)
+		for team_idx, team in enumerate(players):
+			for player_idx, player in enumerate(team):
+				player["LastTimeOnCourt"] = last_time_on_court
+				update_request["Update"]["Tournament"]["Players"][
+					"Player"
+				].append(player)
+				logger.info(
+					f"  Player hinzugefügt: {player.get('Name', 'Unknown')} (Team {team_idx + 1})"
+				)
 
-	# Logge das Update-Request (für Debugging)
-	logger.info(f"Sending match result update: {update_request}")
+		logger.info(
+			f"✅ {len(update_request['Update']['Tournament']['Players']['Player'])} Spieler hinzugefügt"
+		)
 
-	# Sende das Update an BTP
-	btp_conn.send(update_request)
+		# Logge das komplette Update-Request (für Debugging)
+		import json
+
+		logger.debug(
+			f"📦 Kompletter Update-Request:\n{json.dumps(update_request, indent=2, default=str)}"
+		)
+
+		# Sende das Update an BTP
+		logger.info("📤 Sende Update an BTP-Server...")
+		btp_conn.send(update_request)
+		logger.info("✅ Update erfolgreich an BTP-Server gesendet!")
+
+	except Exception as e:
+		logger.error(f"❌ FEHLER in send_result(): {e}", exc_info=True)
 
 
 def check_set_valid(score1: int, score2: int) -> bool:

@@ -58,7 +58,8 @@ class CacheHandler:
 
 	def _ensure_dir(self):
 		"""
-		Erstelle das Turnier-spezifische Cache-Verzeichnis falls nicht vorhanden.
+		Erstelle das Turnier-spezifische Cache-Verzeichnis,
+		falls nicht vorhanden.
 		Beispiel: cache/{tournament_name}/
 		"""
 		self.tournament_dir.mkdir(parents=True, exist_ok=True)
@@ -152,21 +153,10 @@ class CacheHandler:
 			except OSError as e:
 				logger.error(f"Fehler beim Löschen des Cache: {e}")
 
-	def clear_all_for_tournament(self):
-		"""Lösche alle Cache-Dateien für dieses Turnier"""
-		if self.tournament_dir.exists():
-			try:
-				for file in self.tournament_dir.glob("*.json"):
-					file.unlink()
-				logger.debug(
-					f"Alle Cache-Dateien gelöscht: {self.tournament_name}"
-				)
-			except OSError as e:
-				logger.error(f"Fehler beim Löschen aller Cache-Dateien: {e}")
-
 	def get_cache_path(self):
 		"""
-		Gebe den vollständigen Pfad zur Cache-Datei zurück (z.B. für Debugging oder Logging).
+		Gebe den vollständigen Pfad zur Cache-Datei zurück (z.B. für Debugging 
+		oder Logging).
 		Beispiel: cache/{tournament_name}/{filename}.json
 		"""
 		return str(self.cache_file)

@@ -4,7 +4,7 @@ from .base import *  # noqa
 
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "10.250.0.98", "10.250.0.103","172.20.10.8"]
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 

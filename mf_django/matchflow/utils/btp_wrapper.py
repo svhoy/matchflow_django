@@ -78,15 +78,16 @@ def _get_tournament_name_from_data(msg):
 	try:
 		name = btp_utils.get_tournament_name(msg, underscore=True)
 		return name
-	except (KeyError, TypeError):
-		pass
+	except (KeyError, TypeError) as e:
+		logger.error(
+			f"Fehler beim Extrahieren des Turniernamen: {e}", exc_info=True
+		)
+		raise
 	except Exception as e:
 		logger.error(
 			f"Fehler beim Extrahieren des Turniernamen: {e}", exc_info=True
 		)
-
-	# Fallback
-	return "Tournament"
+		raise
 
 
 def get_tournament_data():
@@ -100,8 +101,7 @@ def get_tournament_data():
 	global _cache_handler_singleton
 	handler = _cache_handler_singleton
 	if handler is None:
-		logger.error("CacheHandler Singleton nicht initialisiert!")
-		return None
+		raise RuntimeError("CacheHandler Singleton nicht initialisiert!")
 	# Schritt 1: Prüfe Cache
 	if handler.is_valid():
 		cached_data = handler.get()

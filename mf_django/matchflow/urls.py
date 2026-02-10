@@ -8,6 +8,14 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+	# NFC Scanner Endpoint
+	path("nfc/scan/", views.nfc_scan, name="nfc_scan"),
+	# Generische Ergebnis-Eingabe (wartet auf NFC-Tag)
+	path(
+		"ergebnis_eintragen/",
+		views.ergebnis_eintragen,
+		name="ergebnis_eintragen",
+	),
 	# Hauptseite mit Navigation
 	path("", views.index, name="home"),
 	# Urkunden-Seite

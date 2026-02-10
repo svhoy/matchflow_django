@@ -36,6 +36,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+	"whitenoise.middleware.WhiteNoiseMiddleware",
 	"django.middleware.security.SecurityMiddleware",
 	"django.contrib.sessions.middleware.SessionMiddleware",
 	"django.middleware.common.CommonMiddleware",
@@ -111,3 +112,12 @@ STATIC_URL = "static/"
 # =======================
 TOURNAMENT_CACHE_DIR = BASE_DIR / "cache"
 TOURNAMENT_CACHE_TTL = 30  # Sekunden - Zeit zwischen BTP-Abfragen
+
+# =======================
+# Django Channels Konfiguration
+# =======================
+# In-Memory Channel Layer (für Entwicklung)
+# Für Production: redis-channels verwenden
+CHANNEL_LAYERS = {
+	"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+}
