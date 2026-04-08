@@ -172,5 +172,5 @@ cache/
 .DS_Store
 
 # Piper
-.onnx.json
-.onnx
+*.onnx.json
+*.onnx
