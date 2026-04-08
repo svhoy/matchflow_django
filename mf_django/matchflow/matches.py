@@ -296,6 +296,188 @@ def get_upcoming_matches(msg: dict, limit: int = 5) -> list:
 	return upcoming[:limit]
 
 
+def _player_matches_query(player: dict, query) -> bool:
+	"""
+	Prüft ob ein Spieler der Suchanfrage entspricht.
+
+	Unterstützte Such-Typen:
+	- Integer oder numerischer String → exakter Abgleich mit Player.ID
+	- Alphanumerischer String → Teilstring-Abgleich mit Name (Vor-/Nachname)
+	  oder exakter Abgleich mit MemberID (Verbandsnummer)
+
+	Args:
+		player: Spieler-Dictionary aus BTP (ID, Firstname, Lastname, MemberID, ...)
+		query: Suchbegriff (int, numerischer str, Name-Teilstring oder MemberID)
+
+	Returns:
+		True wenn der Spieler der Anfrage entspricht
+	"""
+	# Integer-ID: direkter Vergleich
+	if isinstance(query, int):
+		return player.get("ID") == query
+
+	query_str = str(query).strip()
+
+	# Numerischer String → als Player-ID behandeln
+	if query_str.isdigit():
+		return player.get("ID") == int(query_str)
+
+	query_lower = query_str.lower()
+
+	# Verbands-Mitgliedsnummer: exakter Vergleich (case-insensitiv)
+	member_id = str(player.get("MemberID", "") or "").lower()
+	if member_id and member_id == query_lower:
+		return True
+
+	# Name: Teilstring-Suche über Vor- und Nachname
+	firstname = (player.get("Firstname", "") or "").lower()
+	lastname = (player.get("Lastname", "") or "").lower()
+	fullname = f"{firstname} {lastname}"
+	return (
+		query_lower in fullname
+		or query_lower in firstname
+		or query_lower in lastname
+	)
+
+
+def _format_player_name(player: dict) -> str:
+	"""Gibt den vollständigen Namen eines Spielers zurück."""
+	fn = player.get("Firstname", "") or ""
+	ln = player.get("Lastname", "") or ""
+	return f"{fn} {ln}".strip()
+
+
+def find_remaining_matches_for_player(msg: dict, query) -> dict:
+	"""
+	Findet alle noch ausstehenden Matches für einen Spieler.
+
+	Der Spieler kann auf verschiedene Arten angegeben werden:
+	- Spieler-ID (int oder numerischer String)
+	- Name (Vorname, Nachname oder beides; Groß-/Kleinschreibung egal, Teilstring ok)
+	- Verbands-Mitgliedsnummer (MemberID, exakter Abgleich)
+
+	Hintergrund: BTP speichert keine Klartextnamen direkt in Matches –
+	stattdessen werden Spieler über EntryID → Player1ID/Player2ID aufgelöst.
+	Die Funktion nutzt die aufgelösten ``players``-Felder die by
+	``get_matches_with_player()`` berechnet werden.
+
+	Args:
+		msg: BTP-Response Dictionary mit Turnierdaten (aus ``get_tournament_data()``)
+		query: Spieler-ID (int/str), Name-Teilstring oder MemberID
+
+	Returns:
+		Dictionary mit:
+			- ``players_found``: Liste der gefundenen Spieler-Dicts
+			- ``remaining``: Ausstehende Matches (beide Teams bekannt, noch kein Ergebnis)
+			- ``on_court``: Aktuell laufende Matches dieses Spielers
+			- ``finished``: Bereits abgeschlossene Matches dieses Spielers
+	"""
+	from btp_connector.utils import btp_utils
+
+	result_empty = {
+		"players_found": [],
+		"remaining": [],
+		"on_court": [],
+		"finished": [],
+	}
+
+	tournament = msg.get("Result", {}).get("Tournament", {})
+	if not tournament:
+		return result_empty
+
+	# --- Spieler suchen ---
+	all_players = _ensure_list(tournament.get("Players", {}).get("Player", []))
+	matched_players = [
+		p for p in all_players if _player_matches_query(p, query)
+	]
+	if not matched_players:
+		logger.info("Kein Spieler gefunden für Query: %r", query)
+		return result_empty
+
+	matched_ids = {p["ID"] for p in matched_players}
+
+	# --- Alle Matches mit aufgelösten Spielern laden ---
+	try:
+		all_matches = btp_utils.get_matches_with_player(tournament)
+	except Exception as exc:
+		logger.error(
+			"Fehler beim Auflösen der Matches: %s", exc, exc_info=True
+		)
+		return {
+			"players_found": matched_players,
+			"remaining": [],
+			"on_court": [],
+			"finished": [],
+		}
+
+	raw_matches = _ensure_list(tournament.get("Matches", {}).get("Match", []))
+	raw_matches_by_pid = {
+		f"{m.get('DrawID')}_{m.get('PlanningID')}": m
+		for m in raw_matches
+		if m.get("DrawID") is not None and m.get("PlanningID") is not None
+	}
+
+	# --- Aktuell laufende Matches bestimmen (für Kategorie-Zuordnung) ---
+	on_court_dict = get_on_court_matches(msg)
+	on_court_ids = {str(k) for k in on_court_dict.keys()}
+
+	def _player_in_match(match: dict) -> bool:
+		for team in match.get("players", []):
+			for player in team:
+				if player.get("ID") in matched_ids:
+					return True
+		return False
+
+	def _player_is_known_in_feeders(match: dict) -> bool:
+		draw_id = match.get("DrawID")
+		if draw_id is None:
+			return False
+
+		for feeder_key in ("From1", "From2"):
+			feeder_pid = match.get(feeder_key)
+			if feeder_pid is None:
+				continue
+
+			feeder = raw_matches_by_pid.get(f"{draw_id}_{feeder_pid}")
+			if not feeder:
+				continue
+
+			for player in feeder.get("winners", []) or []:
+				if player.get("ID") in matched_ids:
+					return True
+
+		return False
+
+	remaining, on_court_matches, finished = [], [], []
+
+	for match in all_matches:
+		player_in_match = _player_in_match(match)
+		player_known_from_feeder = _player_is_known_in_feeders(match)
+		if not player_in_match and not player_known_from_feeder:
+			continue
+
+		match_id = str(match.get("MatchID") or match.get("ID") or "")
+		winner = match.get("Winner") or 0
+
+		if winner in (1, 2):
+			finished.append(match)
+		elif match_id in on_court_ids:
+			on_court_matches.append(match)
+		else:
+			# Anstehend: Spieler gehört sicher zu diesem Match,
+			# auch wenn der Gegner noch nicht feststeht.
+			remaining.append(match)
+
+	remaining.sort(key=lambda m: str(m.get("PlannedTime") or "9999-99-99"))
+
+	return {
+		"players_found": matched_players,
+		"remaining": remaining,
+		"on_court": on_court_matches,
+		"finished": finished,
+	}
+
+
 def get_live_matches_payload() -> dict:
 	"""
 	Haupt-Funktion für Live-Matches

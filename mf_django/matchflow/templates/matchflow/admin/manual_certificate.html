@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Manuelle Urkunden-Generierung{% endblock %}
+{% block content %}
+<div style="display: flex; flex-direction: column; align-items: center; min-height: 70vh; width: 100%; padding: 2em 1em; max-width: 600px; margin: 0 auto;">
+  <h1>Manuelle Urkunden-Generierung</h1>
+  
+  {% if error %}
+    <div style="background: #f44336; color: white; padding: 12px 24px; border-radius: 5px; margin-bottom: 1em; width: 100%;">
+      ✗ {{ error }}
+    </div>
+  {% endif %}
+
+  <form method="post" style="width: 100%;">
+    {% csrf_token %}
+    
+    <!-- Disziplin -->
+    <div style="margin-bottom: 1.5em;">
+      <label for="discipline" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Disziplin:</label>
+      <input type="text" id="discipline" name="discipline" placeholder="z.B. Jungeneinzel U13" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+    </div>
+
+    <!-- Platzierung -->
+    <div style="margin-bottom: 1.5em;">
+      <label for="place" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Platzierung:</label>
+      <select id="place" name="place" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        <option value="1">🥇 1. Platz</option>
+        <option value="2">🥈 2. Platz</option>
+        <option value="3">🥉 3. Platz</option>
+      </select>
+    </div>
+
+    <!-- Single/Double Toggle -->
+    <div style="margin-bottom: 1.5em;">
+      <label style="display: flex; align-items: center; gap: 0.5em; cursor: pointer;">
+        <input type="checkbox" id="is_double" name="is_double" onchange="togglePlayerFields()" style="width: 20px; height: 20px;">
+        <span style="font-weight: bold;">Doppel statt Einzel</span>
+      </label>
+    </div>
+
+    <!-- Spieler 1 -->
+    <div style="margin-bottom: 1.5em;">
+      <label for="player1" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Spieler 1:</label>
+      <select id="player1" name="player1_id" required style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        <option value="">-- Spieler auswählen --</option>
+        {% for player in players %}
+          <option value="{{ player.ID }}">{{ player.Firstname }} {{ player.Lastname }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Spieler 2 (nur bei Doppel) -->
+    <div id="player2_field" style="margin-bottom: 1.5em; display: none;">
+      <label for="player2" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Spieler 2:</label>
+      <select id="player2" name="player2_id" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+        <option value="">-- Spieler auswählen --</option>
+        {% for player in players %}
+          <option value="{{ player.ID }}">{{ player.Firstname }} {{ player.Lastname }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Buttons -->
+    <div style="display: flex; gap: 1em;">
+      <button type="submit" style="flex: 1; padding: 12px; background: #2196F3; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">
+        📄 Urkunde generieren
+      </button>
+      <a href="{% url 'matchflow:admin_certificates_list' %}" style="flex: 1;">
+        <button type="button" style="width: 100%; padding: 12px; background: #757575; color: white; border: none; border-radius: 5px; cursor: pointer;">
+          ← Zurück
+        </button>
+      </a>
+    </div>
+  </form>
+</div>
+
+<script>
+  function togglePlayerFields() {
+    const checkbox = document.getElementById('is_double');
+    const player2Field = document.getElementById('player2_field');
+    const player2Select = document.getElementById('player2');
+    
+    if (checkbox.checked) {
+      player2Field.style.display = 'block';
+      player2Select.required = true;
+    } else {
+      player2Field.style.display = 'none';
+      player2Select.required = false;
+      player2Select.value = '';
+    }
+  }
+</script>
+{% endblock %}

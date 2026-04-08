@@ -6,45 +6,488 @@
 
 {% block content %}
     <div class="home-container">
-        <h1>Tournament Automation</h1>
-        
-        <!-- Caller Status Ampel -->
-        <div class="caller-status-info">
-            <span class="status-indicator {% if ampelfarbe == 'green' %}active{% elif ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
-            <strong>Caller Status:</strong> {{ caller_status }}
-        </div>
-        
-        <div class="nav-grid">
-            <div class="nav-card">
-                <a href="{% url 'matchflow:spiele' %}">🏸 Live Spiele</a>
-                <p>Aktuelle Spiele auf den Feldern</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:naechste_spiele' %}">📋 Nächste Spiele</a>
-                <p>Die nächsten 5 anstehenden Matches</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:felder' %}">📊 Felder</a>
-                <p>Übersicht aller Spielfelder</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:urkunden' %}">🏆 Urkunden</a>
-                <p>Turnier Urkunden</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:caller' %}">📢 Caller</a>
-                <p>Automatischer Turnier-Aufruf</p>
-            </div>
+        <h1>Tournament Control Center</h1>
 
-            <div class="nav-card">
-                <a href="{% url 'matchflow:meldungen_liste' %}">📝 Meldungen</a>
-                <p>Alle Turnier-Meldungen anzeigen</p>
+        <!-- Initialisierungs-Section (wenn Cache ungültig) -->
+        {% if not cache_valid %}
+        <div class="init-warning">
+            <div class="init-alert">
+                <h2>⚠️ Turnierdaten erforderlich</h2>
+                <p>Die Turnierdaten sind nicht verfügbar. Bitte initialisieren Sie das System zuerst.</p>
+                <div id="init-status" class="init-status" style="display: none;">
+                    <div id="init-spinner" class="spinner" style="display: none;">
+                        <div class="spinner-circle"></div>
+                    </div>
+                    <div id="init-message" class="init-message"></div>
+                    <div id="init-error" class="init-error" style="display: none;"></div>
+                </div>
+                <button id="init-button" class="init-button" onclick="initializeTournament()">
+                    Turnierdaten laden
+                </button>
+                <p class="init-help-text">
+                    Dies verbindet sich mit dem BTP-Server und lädt die aktuellen Turnierdaten.
+                </p>
             </div>
+        </div>
+        {% endif %}
+        
+        <!-- Admin Panel: Spielregeln -->
+        <section class="dashboard-card admin-panel">
+            <div class="admin-header">
+                <h2>⚙️ Admin-Einstellungen</h2>
+                <div class="admin-subtitle">Spielregeln</div>
+            </div>
+            <div class="game-rules-selector">
+                {% for rule in game_rules_options %}
+                <label class="rule-checkbox {% if rule.is_active %}rule-checkbox--active{% endif %}">
+                    <input 
+                        type="radio"
+                        name="game_rule"
+                        value="{{ rule.id }}"
+                        data-rule-id="{{ rule.id }}"
+                        data-rule-name="{{ rule.name }}"
+                        {% if rule.is_active %}checked{% endif %}
+                        onchange="switchGameRule(this)"
+                    />
+                    <span class="rule-label">
+                        <strong>{{ rule.name }}</strong>
+                        <span class="rule-meta">{{ rule.min_points_to_win }}P → {{ rule.max_points_deuce }}D</span>
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+            <div id="rule-feedback" class="rule-feedback" style="display: none;"></div>
+        </section>
+        
+        <section class="dashboard-grid top-grid">
+            <article class="dashboard-card status-card {% if ampelfarbe == 'green' %}status-card--active{% elif ampelfarbe == 'yellow' %}status-card--loading{% else %}status-card--inactive{% endif %}">
+                <div class="card-title">Caller</div>
+                <div class="card-value">{{ caller_status }}</div>
+                <a class="dashboard-link" href="{% url 'matchflow:caller' %}">Caller öffnen</a>
+            </article>
+
+            <a class="dashboard-card stat-card" href="{% url 'matchflow:spiele' %}">
+                <div class="card-title">Spiele auf dem Feld</div>
+                <div class="card-value">{{ matches_on_court_count }}</div>
+                <div class="card-caption">Zu den Live Spielen</div>
+            </a>
+
+            <article class="dashboard-card stat-card">
+                <div class="card-title">Freie Felder</div>
+                <div class="card-value">{{ free_courts_count }}</div>
+                <div class="card-caption">Aktuell verfügbar</div>
+            </article>
+        </section>
+
+        <section class="dashboard-card insights-card">
+            <h2>Live Insights</h2>
+            <div class="insights-grid">
+                <article class="insight-box">
+                    <div class="insight-label">Feld-Auslastung</div>
+                    <div class="utilization-wrap">
+                        <div class="utilization-donut" style="--util: {{ court_utilization_pct }};">
+                            <span>{{ court_utilization_pct }}%</span>
+                        </div>
+                        <div class="utilization-meta">
+                            <div>{{ occupied_courts_count }} / {{ total_courts_count|default:0 }} Felder belegt</div>
+                            <div class="insight-subtle">Status: {{ operations_state }}</div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="insight-box">
+                    <div class="insight-label">Match-Radar</div>
+                    <div class="insight-fact-row">
+                        <span>Laufende Spiele</span>
+                        <strong>{{ matches_on_court_count }}</strong>
+                    </div>
+                    <div class="insight-fact-row">
+                        <span>Anstehende Spiele</span>
+                        <strong>{{ upcoming_total_count }}</strong>
+                    </div>
+                    <div class="mini-bar-track">
+                        <div class="mini-bar-fill" style="--util: {{ court_utilization_pct }};"></div>
+                    </div>
+                </article>
+
+                <article class="insight-box">
+                    <div class="insight-label">Turnier-Fakten</div>
+                    <div class="insight-fact-row">
+                        <span>Meldungen gesamt</span>
+                        <strong>{{ meldungen_total_count }}</strong>
+                    </div>
+                    <div class="insight-fact-row">
+                        <span>Ø Spielzeit</span>
+                        <strong>{{ avg_match_duration_text }}</strong>
+                    </div>
+                    <div class="insight-fact-row">
+                        <span>Freie Felder</span>
+                        <strong>{{ free_courts_count }}</strong>
+                    </div>
+                    <div class="insight-subtle">Vorschau zeigt die Top-3 je Bereich.</div>
+                </article>
+            </div>
+        </section>
+
+        <section class="dashboard-card player-search-card">
+            <h2>Spieler-Suche</h2>
+            <p class="player-search-hint">Suche nach einem angemeldeten Spieler um dessen verbleibende Spiele zu sehen.</p>
+            <div class="player-search-input-wrap">
+                <input
+                    id="player-search-input"
+                    class="player-search-input"
+                    type="search"
+                    placeholder="Name eingeben…"
+                    autocomplete="off"
+                    aria-label="Spieler suchen"
+                />
+                <ul id="player-search-dropdown" class="player-search-dropdown" hidden></ul>
+            </div>
+            <div id="player-search-results" class="player-search-results" hidden></div>
+        </section>
+
+        <section class="dashboard-grid content-grid">
+            <article class="dashboard-card dashboard-card-large">
+            <div class="dashboard-tabs">
+                    <button class="dashboard-tab active" type="button" data-target="live-preview">
+                        Live Spiele
+                    </button>
+                    <button class="dashboard-tab" type="button" data-target="upcoming-preview">
+                        Nächste Spiele
+                    </button>
+                </div>
+
+                <section id="live-preview" class="dashboard-panel active">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Feld</th>
+                                <th>Team 1</th>
+                                <th>Team 2</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for match in live_preview %}
+                                <tr>
+                                    <td>{{ match.CourtID }}</td>
+                                    <td>{{ match.team1_display }}</td>
+                                    <td>{{ match.team2_display }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3">Keine Live-Spiele verfügbar.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <a class="dashboard-link" href="{% url 'matchflow:spiele' %}">Alle Live-Spiele anzeigen</a>
+                </section>
+
+                <section id="upcoming-preview" class="dashboard-panel">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Zeit</th>
+                                <th>Team 1</th>
+                                <th>Team 2</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for match in upcoming_preview %}
+                                <tr>
+                                    <td>{{ match.display_time }}</td>
+                                    <td>{{ match.team1_display }}</td>
+                                    <td>{{ match.team2_display }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="3">Keine nächsten Spiele verfügbar.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <a class="dashboard-link" href="{% url 'matchflow:naechste_spiele' %}">Alle nächsten Spiele anzeigen</a>
+                </section>
+            </article>
+
+            <div class="side-cards">
+                <article class="dashboard-card">
+                    <h2>Freie Felder</h2>
+                    <table class="dashboard-table compact">
+                        <thead>
+                            <tr>
+                                <th>Feld</th>
+                                <th>Bereich</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for court in free_courts_preview %}
+                                <tr>
+                                    <td>{{ court.name }}</td>
+                                    <td>{{ court.location|default:'-' }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="2">Aktuell keine freien Felder.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <a class="dashboard-link" href="{% url 'matchflow:felder' %}">Alle Felder anzeigen</a>
+                </article>
+
+                <article class="dashboard-card">
+                    <h2>Meldungen</h2>
+                    <table class="dashboard-table compact">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Disziplin</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for meldung in meldungen_preview %}
+                                <tr>
+                                    <td>{{ meldung.id }}</td>
+                                    <td>{{ meldung.name }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="2">Keine Meldungen verfügbar.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <a class="dashboard-link" href="{% url 'matchflow:meldungen_liste' %}">Alle Meldungen anzeigen</a>
+                </article>
+            </div>
+        </section>
+
+        <div class="dashboard-actions">
+            <a class="dashboard-link" href="{% url 'matchflow:caller' %}">Caller-Konfiguration öffnen</a>
         </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.dashboard-tab').forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.target;
+                document.querySelectorAll('.dashboard-tab').forEach((el) => el.classList.remove('active'));
+                document.querySelectorAll('.dashboard-panel').forEach((el) => {
+                    if (el.id === 'live-preview' || el.id === 'upcoming-preview') {
+                        el.classList.remove('active');
+                    }
+                });
+                tab.classList.add('active');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // === Spieler-Suche ===
+        (function () {
+            const input = document.getElementById('player-search-input');
+            const dropdown = document.getElementById('player-search-dropdown');
+            const results = document.getElementById('player-search-results');
+            const searchUrl = '{% url "matchflow:api_spieler_suche" %}';
+            const detailUrl = '{% url "matchflow:api_spieler_ausstehend" %}';
+            let debounceTimer = null;
+            let activeIndex = -1;
+
+            function setDropdownItems(players) {
+                dropdown.innerHTML = '';
+                activeIndex = -1;
+                if (!players.length) { dropdown.hidden = true; return; }
+                players.forEach(function (p) {
+                    const li = document.createElement('li');
+                    li.className = 'psd-item';
+                    li.dataset.id = p.id;
+                    li.dataset.name = p.name;
+                    li.textContent = p.name;
+                    if (p.member_id) {
+                        const sm = document.createElement('span');
+                        sm.className = 'psd-member';
+                        sm.textContent = ' · ' + p.member_id;
+                        li.appendChild(sm);
+                    }
+                    li.addEventListener('mousedown', function (e) {
+                        e.preventDefault();
+                        selectPlayer(p.id, p.name);
+                    });
+                    dropdown.appendChild(li);
+                });
+                dropdown.hidden = false;
+            }
+
+            function highlightItem(index) {
+                dropdown.querySelectorAll('.psd-item').forEach(function (el, i) {
+                    el.classList.toggle('psd-item--active', i === index);
+                });
+            }
+
+            async function selectPlayer(id, name) {
+                input.value = name;
+                dropdown.hidden = true;
+                results.hidden = false;
+                results.innerHTML = '<div class="psd-loading">Lade Spielerdaten…</div>';
+                try {
+                    const resp = await fetch(detailUrl + '?q=' + encodeURIComponent(id));
+                    const data = await resp.json();
+                    renderResults(data);
+                } catch (err) {
+                    results.innerHTML = '<div class="psd-error">Fehler beim Laden: ' + err.message + '</div>';
+                }
+            }
+
+            function esc(s) {
+                return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+
+            function matchRows(matches) {
+                return matches.map(function (m) {
+                    const court = m.court ? '<span class="psd-court">Feld ' + esc(m.court) + '</span>' : '–';
+                    return '<tr><td>' + esc(m.discipline) + '</td><td>' + esc(m.team1) + '</td><td>' + esc(m.team2) + '</td><td>' + court + '</td></tr>';
+                }).join('');
+            }
+
+            function section(title, matches, cls) {
+                if (!matches.length) return '';
+                return '<div class="psd-section ' + (cls || '') + '"><div class="psd-section-title">' + esc(title)
+                    + ' <span class="psd-count">' + matches.length + '</span></div>'
+                    + '<table class="dashboard-table psd-table"><thead><tr><th>Disziplin</th><th>Team 1</th><th>Team 2</th><th>Feld</th></tr></thead>'
+                    + '<tbody>' + matchRows(matches) + '</tbody></table></div>';
+            }
+
+            function renderResults(data) {
+                if (!data.players_found || !data.players_found.length) {
+                    results.innerHTML = '<div class="psd-empty">Kein Spieler gefunden.</div>';
+                    return;
+                }
+                const name = data.players_found.map(function (p) { return p.name; }).join(', ');
+                const total = data.counts.remaining + data.counts.on_court;
+                const badges = (data.counts.on_court ? '<span class="psd-badge psd-badge--live">' + data.counts.on_court + ' auf dem Feld</span> ' : '')
+                    + '<span class="psd-badge psd-badge--remaining">' + data.counts.remaining + ' ausstehend</span> '
+                    + '<span class="psd-badge psd-badge--done">' + data.counts.finished + ' abgeschlossen</span>';
+                results.innerHTML = '<div class="psd-player-name">' + esc(name) + '</div>'
+                    + '<div class="psd-summary">' + badges + '</div>'
+                    + section('Gerade auf dem Feld', data.on_court, 'psd-section--live')
+                    + section('Ausstehende Spiele', data.remaining, '')
+                    + (total === 0 ? '<div class="psd-empty">Alle Spiele abgeschlossen! 🏸</div>' : '');
+            }
+
+            input.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                const q = input.value.trim();
+                if (q.length < 2) { dropdown.hidden = true; return; }
+                debounceTimer = setTimeout(async function () {
+                    try {
+                        const resp = await fetch(searchUrl + '?q=' + encodeURIComponent(q));
+                        const data = await resp.json();
+                        setDropdownItems(data.players || []);
+                    } catch (_) { dropdown.hidden = true; }
+                }, 280);
+            });
+
+            input.addEventListener('keydown', function (e) {
+                const items = dropdown.querySelectorAll('.psd-item');
+                if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    activeIndex = Math.min(activeIndex + 1, items.length - 1);
+                    highlightItem(activeIndex);
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    activeIndex = Math.max(activeIndex - 1, 0);
+                    highlightItem(activeIndex);
+                } else if (e.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
+                    const li = items[activeIndex];
+                    selectPlayer(li.dataset.id, li.dataset.name);
+                } else if (e.key === 'Escape') {
+                    dropdown.hidden = true;
+                }
+            });
+
+            input.addEventListener('blur', function () {
+                setTimeout(function () { dropdown.hidden = true; }, 150);
+            });
+        })();
+
+        async function initializeTournament() {
+            const button = document.getElementById('init-button');
+            const status = document.getElementById('init-status');
+            const spinner = document.getElementById('init-spinner');
+            const message = document.getElementById('init-message');
+            const error = document.getElementById('init-error');
+
+            button.disabled = true;
+            status.style.display = 'block';
+            spinner.style.display = 'block';
+            message.textContent = 'Verbunde mit BTP-Server...';
+            error.style.display = 'none';
+
+            try {
+                const response = await fetch('{% url "matchflow:initialize" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                spinner.style.display = 'none';
+
+                if (data.success) {
+                    message.textContent = '✓ ' + data.message;
+                    message.classList.add('init-success');
+                    error.style.display = 'none';
+                    
+                    // Seite nach 2 Sekunden neuladen
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                } else {
+                    error.textContent = '✗ ' + data.message;
+                    error.style.display = 'block';
+                    message.textContent = '';
+                    button.disabled = false;
+                    button.textContent = 'Erneut versuchen';
+                }
+            } catch (err) {
+                spinner.style.display = 'none';
+                error.textContent = '✗ Fehler: ' + err.message;
+                error.style.display = 'block';
+                message.textContent = '';
+                button.disabled = false;
+                button.textContent = 'Erneut versuchen';
+            }
+        }
+
+        // === Spielregeln Wechsel ===
+        async function switchGameRule(radioElement) {
+            const ruleId = radioElement.dataset.ruleId;
+            const ruleName = radioElement.dataset.ruleName;
+            const feedback = document.getElementById('rule-feedback');
+            const url = '{% url "matchflow:api_switch_game_rule" rule_id=0 %}'.replace('0', ruleId);
+
+            feedback.textContent = '⏳ Wechsle zu ' + ruleName + '...';
+            feedback.style.display = 'block';
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    feedback.textContent = '✅ ' + data.message;
+                    feedback.className = 'rule-feedback rule-feedback--success';
+                    setTimeout(() => {
+                        feedback.style.display = 'none';
+                    }, 3000);
+                } else {
+                    feedback.textContent = '❌ Fehler: ' + (data.error || 'Unbekannter Fehler');
+                    feedback.className = 'rule-feedback rule-feedback--error';
+                }
+            } catch (err) {
+                feedback.textContent = '❌ Fehler: ' + err.message;
+                feedback.className = 'rule-feedback rule-feedback--error';
+            }
+        }
+    </script>
 
 {% endblock %}

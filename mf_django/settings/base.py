@@ -42,6 +42,7 @@ MIDDLEWARE = [
 	"django.middleware.common.CommonMiddleware",
 	"django.middleware.csrf.CsrfViewMiddleware",
 	"django.contrib.auth.middleware.AuthenticationMiddleware",
+	"mf_django.middleware.LoginRequiredMiddleware",
 	"django.contrib.messages.middleware.MessageMiddleware",
 	"django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -58,6 +59,7 @@ TEMPLATES = [
 				"django.template.context_processors.request",
 				"django.contrib.auth.context_processors.auth",
 				"django.contrib.messages.context_processors.messages",
+				"mf_django.matchflow.context_processors.role_flags",
 			],
 		},
 	},
@@ -121,3 +123,7 @@ TOURNAMENT_CACHE_TTL = 30  # Sekunden - Zeit zwischen BTP-Abfragen
 CHANNEL_LAYERS = {
 	"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
 }
+
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"

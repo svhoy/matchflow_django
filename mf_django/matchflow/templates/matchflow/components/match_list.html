@@ -15,7 +15,7 @@ Wird via HTMX:
 >
 	{% if spiele %}
 		{% for match in spiele %}
-			{% include "matchflow/components/match_card.html" with match=match team1=match.team1_display team2=match.team2_display %}
+			{% include "matchflow/components/match_card.html" with match=match team1=match.team1_display team2=match.team2_display can_enter_results=can_enter_results %}
 		{% endfor %}
 	{% else %}
 		<div class="empty-state">

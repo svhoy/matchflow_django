@@ -1,6 +1,7 @@
 from django import forms
 
 from . import models
+from .match_service import get_active_game_rules
 
 
 class TickerForm(forms.Form):
@@ -31,25 +32,31 @@ class TickerForm(forms.Form):
 			[cleaned_data.get("set_3_a"), cleaned_data.get("set_3_b")],
 		]
 
+		# Hole aktive Spielregeln
+		rules = get_active_game_rules()
+		min_points = rules["min_points_to_win"]
+		max_points = rules["max_points_deuce"]
+		min_diff = rules["min_point_difference"]
+
 		def validate_set(score: list, set_nr: int) -> None:
 			score_a, score_b = score
 			if score_a is None and score_b is None:
 				return
 
-			# Ein Satz wird bei 21 oder mehr Punkten gewonnen
-			# (mit 2 Punkten Vorsprung)
-			if score_a >= 21 or score_b >= 21:
+			# Ein Satz wird bei min_points oder mehr Punkten gewonnen
+			# (mit min_diff Punkten Vorsprung)
+			if score_a >= min_points or score_b >= min_points:
 				diff = abs(score_a - score_b)
-				if diff < 2 and max(score_a, score_b) < 30:
+				if diff < min_diff and max(score_a, score_b) < max_points:
 					errors.append(
-						f"Satz {set_nr}: Ein Satz muss mit 2 "
-						f"Punkten Vorsprung gewonnen werden."
+						f"Satz {set_nr}: Ein Satz muss mit {min_diff} "
+						f"Punkt(en) Vorsprung gewonnen werden."
 					)
-				if max(score_a, score_b) > 30:
-					errors.append(f"Satz {set_nr}: Maximal 30 Punkte erlaubt.")
+				if max(score_a, score_b) > max_points:
+					errors.append(f"Satz {set_nr}: Maximal {max_points} Punkte erlaubt.")
 			else:
 				errors.append(
-					f"Satz {set_nr}: Ein Satz wird bei 21 "
+					f"Satz {set_nr}: Ein Satz wird bei {min_points} "
 					f"oder mehr Punkten gewonnen."
 				)
 

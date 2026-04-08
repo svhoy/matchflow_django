@@ -49,12 +49,24 @@ class CacheHandler:
 			cache_dir = Path(__file__).parent.parent.parent / "cache"
 
 		self.cache_dir = Path(cache_dir)
-		# Jede Turnier-Cache-Datei liegt in eigenem Turnier-Unterordner
-		self.tournament_dir = self.cache_dir / tournament_name
-		self.cache_file = self.tournament_dir / f"{filename}.json"
 		self.ttl = ttl
 		self.filename = filename
+		self._tournament_name = None
+		# Setze tournament_name über Property (aktualisiert Pfade automatisch)
 		self.tournament_name = tournament_name
+
+	@property
+	def tournament_name(self):
+		"""Getter für tournament_name"""
+		return self._tournament_name
+
+	@tournament_name.setter
+	def tournament_name(self, name):
+		"""Setter für tournament_name - aktualisiert Pfade automatisch"""
+		self._tournament_name = name
+		# Automatisch Pfade neu berechnen
+		self.tournament_dir = self.cache_dir / name
+		self.cache_file = self.tournament_dir / f"{self.filename}.json"
 
 	def _ensure_dir(self):
 		"""
@@ -155,7 +167,7 @@ class CacheHandler:
 
 	def get_cache_path(self):
 		"""
-		Gebe den vollständigen Pfad zur Cache-Datei zurück (z.B. für Debugging 
+		Gebe den vollständigen Pfad zur Cache-Datei zurück (z.B. für Debugging
 		oder Logging).
 		Beispiel: cache/{tournament_name}/{filename}.json
 		"""
