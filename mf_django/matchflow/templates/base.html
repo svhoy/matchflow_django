@@ -1,0 +1,91 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    {% block meta %}
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% endblock %}
+
+    <title>Tournament Automation{% block title %}{% endblock %}</title>
+
+    {% block stylesheets %}
+        <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}?v=2">
+    {% endblock %}
+    <link rel="icon" href="{% static 'matchflow/images/favicons/favicon.ico' %}">
+    
+    <!-- HTMX für dynamische Komponenten-Updates -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+</head>
+<body>
+{% block header %}
+{% endblock %}
+
+{% block nav %}
+    <nav class="main-nav">
+        <div class="nav-container">
+            <div class="nav-brand">🏸 MatchFlow</div>
+            <ul class="nav-menu">
+                {% if is_superuser %}
+                    <li><a href="{% url 'matchflow:home' %}" class="nav-link">🏠 Home</a></li>
+                    <li><a href="{% url 'matchflow:spiele' %}" class="nav-link">🎮 Live Spiele</a></li>
+                    <li><a href="{% url 'matchflow:naechste_spiele' %}" class="nav-link">📋 Nächste</a></li>
+                    <li><a href="{% url 'matchflow:felder' %}" class="nav-link">📊 Felder</a></li>
+                    <li><a href="{% url 'matchflow:caller' %}" class="nav-link">📢 Caller</a></li>
+                    <li><a href="#" data-url="urkunden/" id="openSubWindow" class="nav-link">🏆 Urkunden</a></li>
+                    <li><a href="/meldungen/" class="nav-link">📋 Meldungen</a></li>
+                {% elif user.is_authenticated %}
+                    {% if is_result_only %}
+                        <li><a href="{% url 'matchflow:ergebnis_eintragen' %}" class="nav-link">📝 Ergebnis Eingabe</a></li>
+                    {% elif is_spiele_only %}
+                        <li><a href="{% url 'matchflow:felder' %}" class="nav-link">📊 Felder</a></li>
+                        <li><a href="{% url 'matchflow:naechste_spiele' %}" class="nav-link">📋 Nächste</a></li>
+                    {% else %}
+                        <li><a href="{% url 'matchflow:home' %}" class="nav-link">🏠 Home</a></li>
+                    {% endif %}
+                {% else %}
+                    <li><a href="{% url 'login' %}" class="nav-link">🔐 Login</a></li>
+                {% endif %}
+            </ul>
+            <div class="nav-user">
+                {% if user.is_authenticated %}
+                    <span class="nav-username">👤 {{ user.username }}</span>
+                    <form method="post" action="{% url 'logout' %}" class="nav-logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-logout-btn">Abmelden</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}" class="nav-link">🔐 Login</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+{% endblock %}
+<main>
+    {% block content %}
+    {% endblock %}
+</main>
+
+<footer>
+    <p>&copy; {% now 'Y' %} Tournament Automation</p>
+</footer>
+{% block javascript %}
+    <script src="{% static 'MatchFlow/js/htmx.min.js' %}"></script>
+    <script>
+        const openSubWindowLink = document.getElementById("openSubWindow");
+        if (openSubWindowLink) {
+            openSubWindowLink.onclick = (e) => {
+                e.preventDefault();
+                const path = e.currentTarget.dataset.url;
+                const base = "http://127.0.0.1:8000/";
+                if (window.electronAPI && window.electronAPI.openSubWindow) {
+                    window.electronAPI.openSubWindow(base + path);
+                } else {
+                    window.location.href = base + path;
+                }
+            };
+        }
+    </script>
+{% endblock javascript %}
+</body>
+</html>

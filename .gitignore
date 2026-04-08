@@ -160,3 +160,10 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Database
+*.sqlite
+*.sqlite3
+
+# Cache
+cache/

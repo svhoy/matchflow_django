@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Urkunden-Einstellungen{% endblock %}
+{% block content %}
+<div style="display: flex; flex-direction: column; align-items: center; min-height: 70vh; width: 100%; padding: 2em 1em;">
+  <h1>Urkunden-Einstellungen</h1>
+  
+  {% if message %}
+    <div style="background: #4CAF50; color: white; padding: 12px 24px; border-radius: 5px; margin-bottom: 1em;">
+      ✓ {{ message }}
+    </div>
+  {% endif %}
+  
+  {% if error %}
+    <div style="background: #f44336; color: white; padding: 12px 24px; border-radius: 5px; margin-bottom: 1em;">
+      ✗ {{ error }}
+    </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" style="max-width: 500px; width: 100%;">
+    {% csrf_token %}
+    
+    <div style="margin-bottom: 1.5em;">
+      <label for="city" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Stadt:</label>
+      <input type="text" id="city" name="city" value="{{ settings.city }}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="date" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Datum:</label>
+      <input type="text" id="date" name="date" value="{{ settings.date }}" placeholder="z.B. 15.09.2025" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="sign_left" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Linke Unterschrift (Name):</label>
+      <input type="text" id="sign_left" name="sign_left" value="{{ settings.sign_left }}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="sign_right" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Rechte Unterschrift (Name):</label>
+      <input type="text" id="sign_right" name="sign_right" value="{{ settings.sign_right }}" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="bg_img" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Hintergrund-Bild:</label>
+      <input type="text" id="bg_img" name="bg_img" value="{{ settings.bg_img }}" placeholder="Pfad zur Bilddatei" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 0.5em;">
+      <small style="color: #666;">Aktuell: {{ settings.bg_img }}</small>
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="sign_left_img" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Linke Unterschrift (Bild):</label>
+      <input type="text" id="sign_left_img" name="sign_left_img" value="{{ settings.sign_left_img }}" placeholder="Pfad zur Bilddatei" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 0.5em;">
+      <small style="color: #666;">Aktuell: {{ settings.sign_left_img }}</small>
+    </div>
+
+    <div style="margin-bottom: 1.5em;">
+      <label for="sign_right_img" style="display: block; margin-bottom: 0.5em; font-weight: bold;">Rechte Unterschrift (Bild):</label>
+      <input type="text" id="sign_right_img" name="sign_right_img" value="{{ settings.sign_right_img }}" placeholder="Pfad zur Bilddatei" style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-bottom: 0.5em;">
+      <small style="color: #666;">Aktuell: {{ settings.sign_right_img }}</small>
+    </div>
+
+    <div style="display: flex; gap: 1em;">
+      <button type="submit" style="flex: 1; padding: 12px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">
+        💾 Speichern
+      </button>
+      <a href="{% url 'matchflow:admin_certificates_list' %}" style="flex: 1;">
+        <button type="button" style="width: 100%; padding: 12px; background: #757575; color: white; border: none; border-radius: 5px; cursor: pointer;">
+          ← Zurück
+        </button>
+      </a>
+    </div>
+  </form>
+</div>
+{% endblock %}

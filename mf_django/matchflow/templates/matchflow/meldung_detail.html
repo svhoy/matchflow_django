@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<h2>Spieler in Meldung: {{ meldung_name }}</h2>
+<table class="table table-striped player-table" id="playerTable">
+  <thead>
+    <tr>
+      <th style="width:2em;"></th>
+      <th id="sortName" style="cursor:pointer; user-select:none;">Name <span id="sortIcon">&#8597;</span></th>
+      <th>Verein</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for player in players %}
+    <tr>
+      <td style="text-align:center;">
+        <input type="checkbox" class="player-checkbox" data-playerid="{{ player.id }}">
+      </td>
+      <td><span class="player-name">{{ player.name }}</span></td>
+      <td><span class="player-club">{{ player.club }}</span></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<style>
+/* Modern Table Design */
+.player-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-top: 1em;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 1.07em;
+}
+.player-table th, .player-table td {
+  padding: 0.7em 1.1em;
+  border-bottom: 1px solid #ececec;
+  transition: background 0.2s;
+}
+.player-table th {
+  background: #f4f6fa;
+  font-weight: 700;
+  color: #222;
+  letter-spacing: 0.01em;
+}
+.player-table tr:last-child td {
+  border-bottom: none;
+}
+.player-table tbody tr:hover {
+  background: #f0f7ff;
+}
+.player-name.checked {
+  color: #27ae60;
+  font-weight: 600;
+  background: #d5f4e6;
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+}
+.player-name {
+  color: #222;
+}
+.player-club {
+  color: #888;
+  font-size: 0.97em;
+}
+#sortName:hover #sortIcon {
+  color: #007bff;
+}
+#sortIcon {
+  font-size: 1em;
+  vertical-align: middle;
+  margin-left: 0.2em;
+  color: #bbb;
+  transition: color 0.2s;
+}
+</style>
+<script>
+// Checkbox-Status persistent speichern und wiederherstellen
+document.addEventListener('DOMContentLoaded', function() {
+  const keyPrefix = 'player-checkbox-{{ meldung_name|slugify }}-';
+  document.querySelectorAll('.player-checkbox').forEach(function(checkbox) {
+    const row = checkbox.closest('tr');
+    const label = row.querySelector('.player-name');
+    const pid = checkbox.getAttribute('data-playerid');
+    // Status aus localStorage wiederherstellen
+    const saved = localStorage.getItem(keyPrefix + pid);
+    if (saved === 'true') checkbox.checked = true;
+    if (saved === 'false') checkbox.checked = false;
+    function update() {
+      if (checkbox.checked) {
+        label.classList.add('checked');
+      } else {
+        label.classList.remove('checked');
+      }
+      localStorage.setItem(keyPrefix + pid, checkbox.checked);
+    }
+    checkbox.addEventListener('change', update);
+    update();
+  });
+
+  // Sortierfunktion für Name
+  let sortAsc = true;
+  const table = document.getElementById('playerTable');
+  const sortName = document.getElementById('sortName');
+  const sortIcon = document.getElementById('sortIcon');
+  sortName.addEventListener('click', function() {
+    const rows = Array.from(table.tBodies[0].rows);
+    rows.sort(function(a, b) {
+      const nameA = a.querySelector('.player-name').textContent.trim().toLowerCase();
+      const nameB = b.querySelector('.player-name').textContent.trim().toLowerCase();
+      if (nameA < nameB) return sortAsc ? -1 : 1;
+      if (nameA > nameB) return sortAsc ? 1 : -1;
+      return 0;
+    });
+    rows.forEach(row => table.tBodies[0].appendChild(row));
+    sortAsc = !sortAsc;
+    sortIcon.innerHTML = sortAsc ? '&#8595;' : '&#8593;';
+  });
+});
+</script>
+<script src="{% static 'matchflow/js/player_checkboxes.js' %}"></script>
+<a href="{% url 'matchflow:meldungen_liste' %}">Zurück zur Meldungen-Liste</a>
+{% endblock %}

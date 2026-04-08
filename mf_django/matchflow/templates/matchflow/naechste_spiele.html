@@ -1,0 +1,102 @@
+<!--
+Nächste Spiele Template
+Zeigt die nächsten 5 anstehenden Matches
+-->
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block nav %}{% endblock %}
+
+{% block content %}
+
+<div class="container live-matches-container">
+	<!-- Header -->
+	<div class="header">
+		<h1>📋 Nächste Spiele</h1>
+		<div class="status">
+			{% if last_btp_query_time %}
+				<small style="font-size: 0.9em;">Letzte Abfrage: {{ last_btp_query_time|date:"H:i:s" }}</small>
+			{% endif %}
+		</div>
+	</div>
+
+	{% if error %}
+		<div class="error-message" style="background: #ffebee; padding: 20px; border-radius: 8px; margin: 20px 0; color: #c62828;">
+			<strong>Fehler:</strong> {{ error }}
+		</div>
+	{% endif %}
+
+	<!-- Zwei-Spalten Layout -->
+	<div class="two-column-matches" style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; width: 95%; margin: 0 auto; padding: 20px 0;">
+		
+		<!-- Linke Spalte: Nächste 3 Spiele -->
+		<div class="column-nächste">
+			<h2 style="text-align: left; color: #2c3e50; margin-bottom: 20px; font-size: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📋 Nächste</h2>
+			<div class="matches-column" style="display: flex; flex-direction: column; gap: 15px;">
+				{% if spiele_nächste %}
+					{% for match in spiele_nächste %}
+						<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
+							<div class="match-header">
+								<div class="court-name">Geplante Startzeit</div>
+								<div class="match-nr">{{ match.display_time }}</div>
+							</div>
+							<div class="match-body">
+								<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+								<div class="players-container">
+									<div class="team">{{ match.team1_display }}</div>
+									<div class="vs-separator">VS</div>
+									<div class="team">{{ match.team2_display }}</div>
+								</div>
+							</div>
+						</div>
+					{% endfor %}
+				{% else %}
+					<div class="empty-state">
+						<p>Keine anstehenden Spiele</p>
+					</div>
+				{% endif %}
+			</div>
+		</div>
+
+		<!-- Rechte Spalte: Weitere 3 Spiele -->
+		<div class="column-weitere">
+			<h2 style="text-align: left; color: #2c3e50; margin-bottom: 20px; font-size: 1.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">📌 Weitere</h2>
+			<div class="matches-column" style="display: flex; flex-direction: column; gap: 15px;">
+				{% if spiele_weitere %}
+					{% for match in spiele_weitere %}
+						<div class="match-card match-card-readonly live-view-match-card" data-match-id="{{ match.ID }}" style="min-height: auto; padding: 20px;">
+							<div class="match-header">
+								<div class="court-name">Geplante Startzeit</div>
+								<div class="match-nr">{{ match.display_time }}</div>
+							</div>
+							<div class="match-body">
+								<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+								<div class="players-container">
+									<div class="team">{{ match.team1_display }}</div>
+									<div class="vs-separator">VS</div>
+									<div class="team">{{ match.team2_display }}</div>
+								</div>
+							</div>
+						</div>
+					{% endfor %}
+				{% else %}
+					<div class="empty-state">
+						<p>Keine weiteren Spiele</p>
+					</div>
+				{% endif %}
+			</div>
+		</div>
+
+	</div>
+
+	<!-- Fallback: Wenn keine Spiele vorhanden -->
+	{% if not spiele_nächste and not spiele_weitere %}
+		<div class="empty-state" style="text-align: center; padding: 40px;">
+			<p style="font-size: 1.2em;">📋 Keine anstehenden Spiele</p>
+		</div>
+	{% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block nav %}{% endblock %}
+
+{% block content %}
+
+<div class="container live-matches-container">
+	<!-- Header -->
+	<div class="header">
+		<h1>📊 Übersicht aller Spielfelder</h1>
+		<div class="status">
+			Alle Felder
+			{% if last_btp_query_time %}
+				<br><small style="font-size: 0.8em; margin-top: 5px; display: block;">Letzte Abfrage: {{ last_btp_query_time|date:"H:i:s" }}</small>
+			{% endif %}
+		</div>
+	</div>
+
+	<!-- Matches Grid -->
+	<div class="matches-grid">
+		{% if spiele %}
+			{% for match in spiele %}
+				{% include "matchflow/components/match_card_readonly.html" with match=match team1=match.team1_display team2=match.team2_display %}
+			{% endfor %}
+		{% else %}
+			<div class="empty-state">
+				<p>🏸 Keine Spiele auf den Feldern</p>
+			</div>
+		{% endif %}
+	</div>
+</div>
+
+<script>
+	// Aktualisiere Zeitstempel wenn HTMX Response kommt
+	document.addEventListener("htmx:afterSettle", function (evt) {
+		var lastQueryTime = evt.detail.xhr.getResponseHeader("X-Last-BTP-Query");
+		if (lastQueryTime) {
+			var date = new Date(lastQueryTime);
+			var timeStr = date.getHours().toString().padStart(2, "0") + ":" + 
+			             date.getMinutes().toString().padStart(2, "0") + ":" + 
+			             date.getSeconds().toString().padStart(2, "0");
+			var timeElement = document.querySelector(".status small");
+			if (timeElement) {
+				timeElement.textContent = "Letzte Abfrage: " + timeStr;
+			}
+		}
+	});
+</script>
+
+{% endblock %}

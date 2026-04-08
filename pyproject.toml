@@ -1,30 +1,35 @@
 [project]
-name = "tournament-django"
-version = "0.1.0"
-authors = [{ name = "Sven Hoyer", email = "sven.hoyer@hotmail.com"}]
+name = "matchflow-django"
+version = "0.0.1"
+authors = [{ name = "Sven Hoyer", email = "sven.hoyer@hotmail.com" }, { name = "Kevin Beermann" }]
 description = "Add your description here"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.13, <=3.14"
 dependencies = [
     "autocron>=1.2.1",
     "btp-connector",
-    "django>=5.1.2",
+    "channels>=4.0",
+    "daphne>=4.1",
+    "django>=6.0",
+    "tournament-caller",
+    "tournament-certificates",
 ]
 
 [dependency-groups]
 dev = [
     "django-stubs>=5.1.1",
-    "mypy>=1.14.1",
-    "ruff>=0.8.5",
+    "ruff>=0.8",
+    "ty>=0.0.8",
 ]
 test = [
     "pytest>=8.3.4",
     "pytest-django>=4.9.0",
 ]
 
-
 [tool.uv.sources]
 btp-connector = { path = "../btp-connector", editable = true }
+tournament-caller = { path = "../tournament-caller", editable = true }
+tournament-certificates = { path = "../tournament_certificates", editable = true }
 
 #Ruff section
 [tool.ruff]
@@ -62,7 +67,7 @@ exclude = [
     "*.ipynb",
     "*.pyi",
 ]
-line-length=79
+line-length = 79
 
 [tool.ruff.lint]
 select = ['E', 'F', 'UP', 'B', 'I']

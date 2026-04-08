@@ -1,0 +1,43 @@
+<!--
+Match-Card Komponente
+Einzelne Spielkarte mit Hover-Effekt und Click-Handler
+-->
+{% if can_enter_results %}
+	<a 
+		href="/ergebnis/{{ match.CourtID }}/" 
+		class="match-card live-view-match-card"
+		data-match-id="{{ match.MatchID }}"
+		hx-boost="true"
+	>
+		<div class="match-header">
+			<div class="court-name">Feld {{ match.CourtID|default:"?" }}</div>
+			<div class="match-nr">{{ match.display_time }}</div>
+		</div>
+		<div class="match-body">
+			<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+			<div class="players-container">
+				<div class="team">{{ team1 }}</div>
+				<div class="vs-separator">VS</div>
+				<div class="team">{{ team2 }}</div>
+			</div>
+		</div>
+	</a>
+{% else %}
+	<div 
+		class="match-card live-view-match-card"
+		data-match-id="{{ match.MatchID }}"
+	>
+		<div class="match-header">
+			<div class="court-name">Feld {{ match.CourtID|default:"?" }}</div>
+			<div class="match-nr">{{ match.display_time }}</div>
+		</div>
+		<div class="match-body">
+			<div class="discipline">{{ match.discipline_name|default:"-" }}</div>
+			<div class="players-container">
+				<div class="team">{{ team1 }}</div>
+				<div class="vs-separator">VS</div>
+				<div class="team">{{ team2 }}</div>
+			</div>
+		</div>
+	</div>
+{% endif %}

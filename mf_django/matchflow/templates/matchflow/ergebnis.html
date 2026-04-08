@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block nav %}
+{% endblock %}
+
+{% block content %}
+<div class="container ergebnis-container">
+	<h1>Ergebnis für Feld {{ feld }}</h1>
+	
+	<!-- NFC Scanner Info - zeigt gescannte Links an -->
+	<div id="nfc-scanned-info" style="display: none; padding: 15px; margin-bottom: 20px; border: 2px solid #4CAF50; border-radius: 5px; background-color: #f0f8f4;">
+		<strong style="color: #2d7a3d;">📱 NFC Tag gescannt:</strong>
+		<div id="nfc-url-display" style="margin-top: 10px; font-size: 18px; color: #1a5a2d; font-weight: bold;">-</div>
+		<div style="margin-top: 10px; font-size: 12px; color: #666;">
+			<em>Gescannter Link wird automatisch in das Formular eingefügt...</em>
+		</div>
+	</div>
+	
+	<!-- Fehlermeldung anzeigen wenn vorhanden -->
+	{% if error %}
+		<div class="error-message">{{ error }}</div>
+	{% endif %}
+	
+	<!-- Formular für Ergebnis-Eingabe -->
+	<form method="post">
+		{% csrf_token %}
+		<table class="result-table">
+			<thead>
+				<tr>
+					<th>Spieler</th>
+					<th>Satz 1</th>
+					<th>Satz 2</th>
+					<th>Satz 3</th>
+				</tr>
+			</thead>
+			<tbody>
+				<!-- Team 1 Eingabe -->
+				<tr>
+					<td>{{ team1 }}</td>
+					<td><input type="number" name="s11" min="0" max="30" value="{{ form_data.s11 }}" class="{% if error_set == 1 %}error{% endif %}" required></td>
+					<td><input type="number" name="s21" min="0" max="30" value="{{ form_data.s21 }}" class="{% if error_set == 2 %}error{% endif %}" required></td>
+					<td><input type="number" name="s31" min="0" max="30" value="{{ form_data.s31 }}" class="{% if error_set == 3 %}error{% endif %}"></td>
+				</tr>
+				<!-- Team 2 Eingabe -->
+				<tr>
+					<td>{{ team2 }}</td>
+					<td><input type="number" name="s12" min="0" max="30" value="{{ form_data.s12 }}" class="{% if error_set == 1 %}error{% endif %}" required></td>
+					<td><input type="number" name="s22" min="0" max="30" value="{{ form_data.s22 }}" class="{% if error_set == 2 %}error{% endif %}" required></td>
+					<td><input type="number" name="s32" min="0" max="30" value="{{ form_data.s32 }}" class="{% if error_set == 3 %}error{% endif %}"></td>
+				</tr>
+			</tbody>
+			<tfoot>
+				<!-- Buttons -->
+				<tr>
+					<td colspan="4" class="button-container">
+						<button type="submit">✓ Ergebnis bestätigen</button>
+					</td>
+				</tr>
+			</tfoot>
+		</table>
+	</form>
+	
+	<p class="optional-hint">
+		* Satz 3 ist optional und nur bei Gleichstand (1:1) nach zwei Sätzen auszufüllen
+	</p>
+</div>
+
+<script>
+	// Konfiguration für nfc-scanner-ergebnis.js
+	const NFC_CONFIG = {
+		infoDiv: 'nfc-scanned-info',
+		urlDisplay: 'nfc-url-display'
+	};
+</script>
+<script src="{% static 'matchflow/js/nfc-scanner-ergebnis.js' %}"></script>
+
+<style>
+	#nfc-scanned-info {
+		animation: slideIn 0.3s ease-out;
+	}
+	
+	@keyframes slideIn {
+		from {
+			opacity: 0;
+			transform: translateY(-10px);
+		}
+		to {
+			opacity: 1;
+			transform: translateY(0);
+		}
+	}
+</style>
+{% endblock %}
