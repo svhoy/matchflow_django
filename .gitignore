@@ -167,3 +167,10 @@ vite.config.ts.timestamp-*
 
 # Cache
 cache/
+
+# Mac
+.DS_Store
+
+# Piper
+*.onnx
+*.onnx.json
