@@ -170,3 +170,7 @@ cache/
 
 # MacOS
 .DS_Store
+
+# Piper
+.onnx.json
+.onnx
