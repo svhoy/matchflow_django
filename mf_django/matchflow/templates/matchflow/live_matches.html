@@ -9,45 +9,45 @@ Verwendet dynamische Komponenten-Updates ohne WebSocket
 {% block content %}
 
 <div class="container live-matches-container">
-	<!-- Header -->
-	<div class="header">
-		<h1>🏸 Live Matches</h1>
-		<div class="status">
-			<span class="htmx-indicator">⟳</span>
-			Live Updates
-			{% if last_btp_query_time %}
-				<br><small style="font-size: 0.8em; margin-top: 5px; display: block;">Letzte Abfrage: {{ last_btp_query_time|date:"H:i:s" }}</small>
-			{% endif %}
-		</div>
-	</div>
+    <!-- Header -->
+    <div class="header">
+        <h1>🏸 Live Matches</h1>
+        <div class="status">
+            <span class="htmx-indicator">⟳</span>
+            Live Updates
+            {% if last_btp_query_time %}
+            <br><small class="small-muted">Letzte Abfrage: {{ last_btp_query_time|date:"H:i:s" }}</small>
+            {% endif %}
+        </div>
+    </div>
 
-	<!-- Matches Grid - HTMX Component -->
-	{% include "matchflow/components/match_list.html" %}
+    <!-- Matches Grid - HTMX Component -->
+    {% include "matchflow/components/match_list.html" %}
 </div>
 
 <script>
-	// Bei Zurück-Navigation oder Reload sofort aktualisieren
-	window.addEventListener("pageshow", function () {
-		var grid = document.getElementById("matches-grid");
-		if (grid && window.htmx) {
-			window.htmx.trigger(grid, "refresh");
-		}
-	});
+    // Bei Zurück-Navigation oder Reload sofort aktualisieren
+    window.addEventListener("pageshow", function () {
+        var grid = document.getElementById("matches-grid");
+        if (grid && window.htmx) {
+            window.htmx.trigger(grid, "refresh");
+        }
+    });
 
-	// Aktualisiere Zeitstempel wenn HTMX Response kommt
-	document.addEventListener("htmx:afterSettle", function (evt) {
-		var lastQueryTime = evt.detail.xhr.getResponseHeader("X-Last-BTP-Query");
-		if (lastQueryTime) {
-			var date = new Date(lastQueryTime);
-			var timeStr = date.getHours().toString().padStart(2, "0") + ":" + 
-			             date.getMinutes().toString().padStart(2, "0") + ":" + 
-			             date.getSeconds().toString().padStart(2, "0");
-			var timeElement = document.querySelector(".status small");
-			if (timeElement) {
-				timeElement.textContent = "Letzte Abfrage: " + timeStr;
-			}
-		}
-	});
+    // Aktualisiere Zeitstempel wenn HTMX Response kommt
+    document.addEventListener("htmx:afterSettle", function (evt) {
+        var lastQueryTime = evt.detail.xhr.getResponseHeader("X-Last-BTP-Query");
+        if (lastQueryTime) {
+            var date = new Date(lastQueryTime);
+            var timeStr = date.getHours().toString().padStart(2, "0") + ":" +
+                date.getMinutes().toString().padStart(2, "0") + ":" +
+                date.getSeconds().toString().padStart(2, "0");
+            var timeElement = document.querySelector(".status small");
+            if (timeElement) {
+                timeElement.textContent = "Letzte Abfrage: " + timeStr;
+            }
+        }
+    });
 </script>
 
 {% endblock %}

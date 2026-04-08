@@ -12,8 +12,9 @@ body {
     color: light-dark(var(--dark-grey), var(--light-grey));
     background-color: light-dark(var(--light-grey), var(--dark-grey));
     height: 100%;
+    min-height: 100vh;
     display: grid;
-    grid-template-rows: auto;
+    grid-template-rows: auto auto 1fr auto;
     grid-template-areas: "header" "nav" "main" "footer";
 }
 
@@ -21,11 +22,12 @@ body {
     display: grid;
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr auto;
-    height: 100%;
 }
 
 footer {
     grid-area: footer;
+    margin-bottom: 0.1rem;
+    margin-left: 1rem;
 }
 
 .courts {
@@ -141,12 +143,6 @@ footer {
     box-sizing: border-box;
 }
 
-/* Base Body Styling (aktuelles Design) */
-body {
-    background: linear-gradient(135deg, #e8eef3 0%, #d4dce6 100%);
-    min-height: 100vh;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-}
 
 /* === Home / Index === */
 .home-container {
@@ -157,7 +153,7 @@ body {
 
 .home-container h1 {
     text-align: center;
-    color: #2c3e50;
+    color: light-dark(var(--dark-grey), var(--light-grey));
     margin-bottom: 40px;
 }
 
@@ -178,12 +174,12 @@ body {
     border-left: 4px solid #6c757d;
 }
 
-.nav-card:hover {
+.nav-card-link:hover {
     transform: translateY(-4px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
 }
 
-.nav-card a {
+.nav-card-link {
     text-decoration: none;
     color: #2c3e50;
     font-size: 1.3em;
@@ -194,7 +190,8 @@ body {
 .nav-card p {
     margin-top: 10px;
     color: #6c757d;
-    font-size: 0.9em;
+    font-size: 0.6em;
+    font-weight: normal;
 }
 
 /* === Ergebnis-Eingabe === */
@@ -354,7 +351,6 @@ button[type="submit"]:active,
     max-width: 100%;
     margin: 0 auto;
     padding: 20px 15px;
-    height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -393,6 +389,19 @@ button[type="submit"]:active,
     overflow: auto;
     align-content: start;
     grid-template-columns: repeat(auto-fit, minmax(clamp(200px, 25vw, 300px), 1fr));
+}
+
+.column-matches {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+    width: 95%;
+    margin: 0 auto;
+    padding: 20px 0;
+}
+
+.column-weitere {
+    grid-column: span 2;
 }
 
 @keyframes slideInScale {
@@ -459,6 +468,12 @@ button[type="submit"]:active,
 .match-card:hover {
     transform: translateY(-4px);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+}
+
+.column-weitere .matches-column .match-card {
+    flex: 0 0 45%;
+    max-width: 50%;
+    box-sizing: border-box;
 }
 
 /* Read-only Variante ohne Hover/Cursor */
@@ -878,7 +893,6 @@ button[type="submit"]:active,
 .match-header {
     font-weight: bold;
     margin-bottom: 10px;
-    color: #1976d2;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1031,6 +1045,7 @@ button[type="submit"]:active,
     position: sticky;
     top: 0;
     z-index: 100;
+    max-height: 55px;
 }
 
 .nav-container {
@@ -1041,11 +1056,10 @@ button[type="submit"]:active,
     gap: 2rem;
 }
 
-.nav-brand {
-    font-size: 1.5rem;
-    font-weight: bold;
-    color: #ecf0f1;
-    white-space: nowrap;
+.nav-logo {
+    height: 35px; /* anpassen */
+    width: auto;
+    display: block;
 }
 
 .nav-menu {
@@ -1077,4 +1091,175 @@ button[type="submit"]:active,
 .nav-link.active {
     background-color: #3498db;
     color: white;
+}
+
+/* === Inline -> Klassen Mappings (für Template-Aufräumarbeiten) === */
+
+/* Meldungen */
+.meldungen-prefix {
+    margin-top: 1.5em;
+    margin-bottom: 0.5em;
+    color: #3a4a6b;
+    font-size: 1.15em;
+    letter-spacing: 0.05em;
+}
+
+.meldungen-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.meldung-link {
+    text-decoration: none;
+}
+
+.meldung-btn {
+    padding: 12px 24px;
+    font-size: 1.1em;
+    border-radius: 8px;
+    background: #e3e8f0;
+    border: 1px solid #bfc9d9;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+    color: #222;
+}
+
+.meldung-btn.complete {
+    background: #4caf50;
+    color: #fff;
+    border-color: #388e3c;
+}
+
+.meldungen-debug {
+    color: #b00;
+    font-size: 1.1em;
+    margin-top: 2em;
+}
+
+/* Feld / Live small text */
+.small-muted {
+    font-size: 0.8em;
+    margin-top: 5px;
+    display: block;
+}
+
+/* Naechste Spiele */
+.small-last-query {
+    font-size: 0.9em;
+}
+
+.alert-note {
+    background: #ffebee;
+    padding: 20px;
+    border-radius: 8px;
+    margin: 20px 0;
+    color: #c62828;
+}
+
+.section-title-left {
+    text-align: left;
+    color: #2c3e50;
+    margin-bottom: 20px;
+    font-size: 1.1em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.matches-column-col {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.matches-column-row {
+    display: flex;
+    flex-direction: row;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.card-padding {
+    min-height: auto;
+    padding: 20px;
+}
+
+.empty-state-center {
+    text-align: center;
+    padding: 40px;
+}
+
+.empty-state-p {
+    font-size: 1.2em;
+}
+
+/* Player table (aus meldung_detail.html) */
+.player-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 1em;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 1.07em;
+}
+
+.player-table th, .player-table td {
+    padding: 0.7em 1.1em;
+    border-bottom: 1px solid #ececec;
+    transition: background 0.2s;
+}
+
+.player-table th {
+    background: #f4f6fa;
+    font-weight: 700;
+    color: #222;
+    letter-spacing: 0.01em;
+}
+
+.player-table tr:last-child td {
+    border-bottom: none;
+}
+
+.player-table tbody tr:hover {
+    background: #f0f7ff;
+}
+
+.player-name.strikethrough {
+    text-decoration: line-through;
+    color: #888;
+}
+
+.player-club {
+    color: #888;
+    font-size: 0.97em;
+}
+
+#sortName:hover #sortIcon {
+    color: #007bff;
+}
+
+#sortIcon {
+    font-size: 1em;
+    vertical-align: middle;
+    margin-left: 0.2em;
+    color: #bbb;
+    transition: color 0.2s;
+}
+
+/* Table helper classes previously referenced */
+.tiny-col {
+    width: 2em;
+}
+
+.sortable-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+.centered-td {
+    text-align: center;
 }

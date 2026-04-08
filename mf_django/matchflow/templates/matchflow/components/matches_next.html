@@ -1,10 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
-</head>
-<body>
-$END$
-</body>
-</html>
+<!--
+Match-List Komponente
+Zeigt alle aktiven Matches in einem Grid
+Wird via HTMX:
+- Initial beim Laden einmal (load)
+- Dann automatisch alle 30 Sekunden (every 30s)
+-->
+<div
+        id="matches-grid"
+        class="matches-grid"
+        hx-get="{% url 'matchflow:spiele_list' %}"
+        hx-trigger="load, every 30s, refresh"
+        hx-swap="outerHTML"
+        hx-target="this"
+>
+    {% if spiele %}
+    {% for match in spiele %}
+    {% include "matchflow/components/match_card.html" with match=match team1=match.team1_display
+    team2=match.team2_display %}
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <p>🏸 Keine Spiele auf den Feldern</p>
+    </div>
+    {% endif %}
+</div>

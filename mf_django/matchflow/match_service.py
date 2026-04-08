@@ -3,13 +3,15 @@ Service-Modul für Match-Verwaltung und BTP-Integration
 Kümmert sich um die Kommunikation mit dem BTP-System
 """
 
+import logging
 import sys
 import time
-import logging
-from pathlib import Path
 from datetime import datetime
-from django.conf import settings
+from pathlib import Path
 
+from btp_connector import btp_connector
+from btp_connector.utils import btp_msg
+from django.conf import settings
 
 # Logger für Tournament Automation
 logger = logging.getLogger("tournament_automation")
@@ -36,7 +38,7 @@ def reply_callback(msg: dict) -> None:
 	last_reply = msg
 
 
-def get_last_btp_query_time() -> datetime:
+def get_last_btp_query_time() -> datetime | None:
 	"""
 	Gibt die Zeit der letzten BTP-Abfrage zurück
 
@@ -46,7 +48,7 @@ def get_last_btp_query_time() -> datetime:
 	return _last_btp_query_time
 
 
-def get_last_reply() -> dict:
+def get_last_reply() -> dict | None:
 	"""
 	Gibt die zuletzt empfangene BTP-Antwort zurück
 
@@ -56,7 +58,7 @@ def get_last_reply() -> dict:
 	return last_reply
 
 
-def get_matches() -> dict:
+def get_matches() -> dict | None:
 	"""
 	Holt alle Match-Informationen vom BTP-Server
 	Mit Caching: Nur alle 30 Sekunden wird wirklich abgerufen
@@ -79,27 +81,28 @@ def get_matches() -> dict:
 		return _matches_cache
 
 	# Cache ist abgelaufen oder leer - neuen Request
-	logger.info("Cache expired or empty, fetching fresh data from BTP...")
+	logger.debug("Cache expired or empty, fetching fresh data from BTP...")
 
-	# Importiere btp_connector (lazy import mit sys.path manipulation)
-	btp_connector_path = (
-		Path(__file__).resolve().parent.parent.parent.parent.parent
-		/ "btp-connector"
-		/ "src"
-	)
-	if str(btp_connector_path) not in sys.path:
-		sys.path.insert(0, str(btp_connector_path))
-
-	from btp_connector import btp_connector
-	from btp_connector.utils import btp_msg
+	if btp_connector is None or btp_msg is None:
+		logger.warning(
+			"BTP module not available, returning cached/None without blocking startup"
+		)
+		return _matches_cache
 
 	# Erstelle neue BTP-Verbindung
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
+	try:
+		btp_conn.login()
+	except Exception as e:
+		logger.warning(f"BTP login failed: {e}")
+		# continue: attempt send may work or fail
 	btp_conn.set_reply_callback(reply_callback)
 
 	# Sende Anfrage für Turnierinformationen
-	btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
+	try:
+		btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
+	except Exception as e:
+		logger.warning(f"BTP send failed: {e}")
 
 	# Warte kurz auf die Antwort vom Server
 	time.sleep(0.5)
@@ -135,15 +138,17 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 	if str(btp_connector_path) not in sys.path:
 		sys.path.insert(0, str(btp_connector_path))
 
-	from btp_connector import btp_connector
-	from btp_connector.utils import btp_msg
-
 	# Erstelle neue BTP-Verbindung
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
+	try:
+		btp_conn.login()
+	except Exception as e:
+		logger.warning(f"BTP login failed: {e}")
 
 	# Erstelle Update-Request
-	update_request = btp_msg.get_score_update_dict(btp_conn.unicode_key)
+	update_request = btp_msg.get_score_update_dict(
+		settings.BTP_CLIENT_IP, btp_conn.unicode_key
+	)
 
 	# Setze Court-Informationen
 	update_request["Update"]["Tournament"]["Courts"]["Court"] = {
@@ -196,7 +201,10 @@ def send_result(court_id: str, match: dict, winner: int, sets: list) -> None:
 	logger.info(f"Sending match result update: {update_request}")
 
 	# Sende das Update an BTP
-	btp_conn.send(update_request)
+	try:
+		btp_conn.send(update_request)
+	except Exception as e:
+		logger.error(f"Failed sending update to BTP: {e}")
 
 
 def check_set_valid(score1: int, score2: int) -> bool:
@@ -267,12 +275,12 @@ def get_set_winner(score1: int, score2: int) -> int:
 	    score2: Punkte Team 2
 
 	Returns:
-	    1 wenn Team 1 gewinnt, 2 wenn Team 2 gewinnt
+	    1, wenn Team 1 gewinnt, 2,  wenn Team 2 gewinnt
 	"""
 	return 1 if score1 > score2 else 2
 
 
-def to_int(value) -> int:
+def to_int(value) -> int | None:
 	"""
 	Konvertiert einen Wert zu Integer, gibt None bei Fehler zurück
 

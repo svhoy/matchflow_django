@@ -12,7 +12,10 @@
     {% block stylesheets %}
         <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}?v={{ time }}">
     {% endblock %}
-    <link rel="icon" href="{% static 'matchflow/images/favicons/favicon.ico' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'matchflow/images/favicon/apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'matchflow/images/favicon/favicon-32x32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'matchflow/images/favicon/favicon-16x16.png' %}">
+    <link rel="manifest" href="/site.webmanifest">
     
     <!-- HTMX für dynamische Komponenten-Updates -->
     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
@@ -24,13 +27,14 @@
 {% block nav %}
     <nav class="main-nav">
         <div class="nav-container">
-            <div class="nav-brand">🏸 MatchFlow</div>
+            <a class="nav-brand" href="{% url 'matchflow:home' %}">
+                <img src="{% static 'matchflow/images/logo_text_dark.png' %}" alt="MatchFlow" class="nav-logo">
+            </a>
             <ul class="nav-menu">
-                <li><a href="{% url 'matchflow:home' %}" class="nav-link">🏠 Home</a></li>
                 <li><a href="{% url 'matchflow:spiele' %}" class="nav-link">🎮 Live Spiele</a></li>
-                <li><a href="{% url 'matchflow:naechste_spiele' %}" class="nav-link">📋 Nächste</a></li>
-                <li><a href="{% url 'matchflow:felder' %}" class="nav-link">📊 Felder</a></li>
-                <li><a href="{% url 'matchflow:caller' %}" class="nav-link">📢 Caller</a></li>
+                <li><a href="{% url 'matchflow:naechste_spiele' %}" target="_blank" class="nav-link">📋 Nächste</a></li>
+                <li><a href="{% url 'matchflow:felder' %}" target="_blank"  class="nav-link">📊 Felder</a></li>
+                <li><a href="{% url 'matchflow:caller' %}" target="_blank" class="nav-link">📢 Caller</a></li>
                 <li><a href="#" data-url="urkunden/" id="openSubWindow" class="nav-link">🏆 Urkunden</a></li>
                 <li><a href="/meldungen/" class="nav-link">📋 Meldungen</a></li>
             </ul>

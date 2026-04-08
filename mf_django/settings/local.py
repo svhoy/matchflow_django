@@ -33,7 +33,7 @@ LOGGING = {
 			"filename": "logs/btp_parser.log",
 			"formatter": "simple",
 			"encoding": "utf-8",
-			"level": "DEBUG",
+			"level": "INFO",
 			"maxBytes": 16000,
 			"backupCount": 3,
 		},
@@ -44,7 +44,7 @@ LOGGING = {
 	},
 	"loggers": {
 		"btp_connector": {
-			"handlers": ["console"],
+			"handlers": ["file_btpparser"],
 			"level": "ERROR",
 			"propagate": False,
 		},

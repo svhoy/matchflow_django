@@ -6,27 +6,14 @@ Verwaltet die Kommunikation mit BTP und bereitet Match-Daten für die Anzeige au
 import logging
 import time
 
+from btp_connector import btp_connector
+from btp_connector.utils import btp_msg, btp_types, btp_utils
 from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 
 # Logger für Tournament Automation
 logger = logging.getLogger(__name__)
-
-# Disziplin-Mapping für BTP-Codes
-DISCIPLINE_MAPPING = {
-	"JD": "Jungendoppel",
-	"MD": "Mädchendoppel",
-	"JE": "Jungeneinzel",
-	"ME": "Mädcheneinzel",
-	"MX": "Gemischten Doppel",
-	"GD": "Gemischten Doppel",
-	"HD": "Herrendoppel",
-	"DD": "Damendoppel",
-	"HE": "Herreneinzel",
-	"DE": "Dameneinzel",
-	"MS": "Herreneinzel",
-}
 
 # Globale Variable für die letzte BTP-Antwort
 last_reply = None
@@ -51,8 +38,8 @@ def normalize_discipline_name(discipline_name: str) -> str:
 	if len(parts) >= 1:
 		code = parts[0].upper()
 		# Wenn der Code in unserem Mapping ist, verwende ihn
-		if code in DISCIPLINE_MAPPING:
-			full_name = DISCIPLINE_MAPPING[code]
+		if code in btp_types.DISCIPLINE_TYPES:
+			full_name = btp_types.DISCIPLINE_TYPES[code]
 			# Wenn es eine Altersklasse gibt, hänge sie an
 			if len(parts) > 1:
 				age_class = " ".join(parts[1:])
@@ -75,7 +62,7 @@ def reply_callback(msg: dict) -> None:
 	last_reply = msg
 
 
-def get_last_reply() -> dict:
+def get_last_reply() -> dict | None:
 	"""
 	Gibt die zuletzt empfangene BTP-Antwort zurück
 
@@ -85,7 +72,7 @@ def get_last_reply() -> dict:
 	return last_reply
 
 
-def get_matches() -> dict:
+def get_matches() -> dict | None:
 	"""
 	Holt alle Match-Informationen vom BTP-Server
 	Erstellt eine neue Verbindung für jeden Request
@@ -93,17 +80,20 @@ def get_matches() -> dict:
 	Returns:
 		Dictionary mit allen Turnierinformationen (Matches, Courts, Players, etc.)
 	"""
-	# Importiere BTP-Connector (lazy import)
-	from btp_connector import btp_connector
-	from btp_connector.utils import btp_msg
 
 	# Erstelle neue Verbindung zum BTP-Server (127.0.0.1:9901)
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
+	try:
+		btp_conn.login()
+	except Exception as e:
+		logger.warning(f"BTP login failed: {e}")
 	btp_conn.set_reply_callback(reply_callback)
 
 	# Sende Anfrage für Turnierinformationen
-	btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
+	try:
+		btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
+	except Exception as e:
+		logger.warning(f"BTP send failed: {e}")
 
 	# Warte kurz auf die Antwort vom Server
 	time.sleep(0.5)
@@ -256,7 +246,6 @@ def get_upcoming_matches(msg: dict, limit: int = 5) -> list:
 	Returns:
 		Liste von Match-Dictionaries, sortiert nach PlannedTime, mit beiden Spielern
 	"""
-	from btp_connector.utils import btp_utils
 
 	# Extrahiere Tournament-Daten
 	tournament = msg.get("Result", {}).get("Tournament", {})
@@ -364,9 +353,3 @@ def spiele_uebersicht(request):
 		Gerenderte live_matches.html Template
 	"""
 	return render(request, "matchflow/live_matches.html")
-
-
-if __name__ == "__main__":
-	# Test/Debug: Gibt Match-Daten aus
-	helper = spiele_api()
-	print(helper.content)

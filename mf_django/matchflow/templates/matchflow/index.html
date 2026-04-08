@@ -1,45 +1,85 @@
 {% extends "base.html" %}
 
-{% block title %}
-    Tournament Automation
-{% endblock %}
-
 {% block content %}
-    <div class="home-container">
-        <h1>Tournament Automation</h1>
-        
+    <div class="home-container" xmlns="http://www.w3.org/1999/html">
         <!-- Caller Status Ampel -->
         <div class="caller-status-info">
             <span class="status-indicator {% if ampelfarbe == 'green' %}active{% elif ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
             <strong>Caller Status:</strong> {{ caller_status }}
         </div>
-        
+
+        <!-- BTP Status und Cache-Fallback -->
+        <div class="btp-status-block">
+            <div class="caller-status-info">
+                <span class="status-indicator {% if btp_ampelfarbe == 'green' %}active{% elif btp_ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
+                <strong>BTP Status:</strong> {{ btp_status }}
+            </div>
+
+            {% if tournament_folders %}
+                <form method="post" id="cache-select-form">
+                    {% csrf_token %}
+                    <label for="cache_tournament">Cache-Turnier (Fallback):</label>
+                    <select name="cache_tournament" id="cache_tournament"
+                            {% if btp_ampelfarbe == 'green' %}disabled{% endif %}>
+                        <option value="">-- Kein Fallback --</option>
+                        {% for folder in tournament_folders %}
+                            <option value="{{ folder }}"
+                                    {% if folder == current_selected %}selected{% endif %}>{{ folder }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" {% if btp_ampelfarbe == 'green' %}disabled{% endif %}>Auswählen</button>
+                    <small>Hinweis: Nur aktiv wenn keine frische BTP-Verbindung besteht.</small>
+                </form>
+            {% else %}
+                <p>Kein Cache-Folder gefunden.</p>
+            {% endif %}
+        </div>
+
         <div class="nav-grid">
-            <div class="nav-card">
-                <a href="{% url 'matchflow:spiele' %}">🏸 Live Spiele</a>
-                <p>Aktuelle Spiele auf den Feldern</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:naechste_spiele' %}">📋 Nächste Spiele</a>
-                <p>Die nächsten 5 anstehenden Matches</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:felder' %}">📊 Felder</a>
-                <p>Übersicht aller Spielfelder</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:urkunden' %}">🏆 Urkunden</a>
-                <p>Turnier Urkunden</p>
-            </div>
-            
-            <div class="nav-card">
-                <a href="{% url 'matchflow:caller' %}">📢 Caller</a>
-                <p>Automatischer Turnier-Aufruf</p>
-            </div>
+            <a class="nav-card-link" href="{% url 'matchflow:spiele' %}">
+                <div class="nav-card">
+                    🏸 Live Spiele
+                    <p>Aktuelle Spiele auf den Feldern</p>
+                </div>
+            </a>
+            <a class="nav-card-link" href="{% url 'matchflow:naechste_spiele' %}" target="_blank">
+                <div class="nav-card">
+                    📋 Nächste Spiele
+                    <p>Die nächsten 5 anstehenden Matches</p>
+                </div>
+            </a>
+            <a class="nav-card-link" href="{% url 'matchflow:felder' %}" target="_blank">
+                <div class="nav-card">
+                    📊 Felder
+                    <p>Übersicht aller Spielfelder</p>
+                </div>
+            </a>
+            <a class="nav-card-link" href="{% url 'matchflow:urkunden' %}" target="_blank">
+                <div class="nav-card">
+                    🏆 Urkunden
+                    <p>Turnier Urkunden</p>
+                </div>
+            </a>
+            <a class="nav-card-link" href="{% url 'matchflow:caller' %}" target="_blank">
+                <div class="nav-card">
+                    📢 Caller
+                    <p>Automatischer Turnier-Aufruf</p>
+                </div>
+            </a>
         </div>
     </div>
+
+    <script>
+        // Auto-submit wenn Auswahl geändert (nur wenn nicht disabled)
+        document.addEventListener('DOMContentLoaded', function () {
+            var sel = document.getElementById('cache_tournament');
+            if (sel) {
+                sel.addEventListener('change', function () {
+                    var form = document.getElementById('cache-select-form');
+                    if (form && !sel.disabled) form.submit();
+                });
+            }
+        });
+    </script>
 
 {% endblock %}

@@ -1,6 +1,11 @@
 import logging
+import os
 import shutil
 import sys
+import threading
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 from django.apps import AppConfig
@@ -54,41 +59,84 @@ class MatchflowConfig(AppConfig):
 		set_cache_handler_singleton(handler)
 
 		if skip_btp:
-			logger.debug("Überspringe BTP-Abfrage wegen manage.py-Kommando: %s", sys.argv[1])
+			logger.debug(
+				"Überspringe BTP-Abfrage wegen manage.py-Kommando: %s",
+				sys.argv[1],
+			)
 			return
 
-		# Falls kein gültiger Cache vorhanden ist, hole Turnierdaten vom BTP
+		# Falls kein gültiger Cache vorhanden ist, starte einen Hintergrund-Thread, der
+		# auf die Erreichbarkeit des Django-HTTP-Servers wartet und danach die BTP-Initialisierung ausführt.
 		if not handler.is_valid():
 			logger.debug(
-				"Kein gültiger Cache vorhanden, hole Turnierdaten vom BTP..."
+				"Kein gültiger Cache vorhanden, starte deferred BTP-Init (Polling auf HTTP-Health)..."
 			)
-			msg = fetch_and_cache_tournament_data(handler)
 
-			# Falls wir eine Antwort bekommen haben, könnte sich der Turniername geändert haben
-			new_name = getattr(handler, "tournament_name", None)
-			if new_name and new_name != tournament_name:
-				# Erstelle neuen Handler mit dem echten Turniernamen
-				new_handler = CacheHandler(
-					tournament_name=new_name,
-					filename="tournament_data",
-					ttl=ttl,
-					cache_dir=cache_dir,
+			# Vermeide doppeltes Starten beim Entwicklerserver mit Autoreloader
+			# (runserver startet zwei Prozesse; das Kind hat RUN_MAIN=='true')
+			if (
+				"runserver" in sys.argv
+				and os.environ.get("RUN_MAIN") != "true"
+			):
+				logger.debug(
+					"Runserver-Autoreloader erkannt; Deferred BTP-Init wird im RUN_MAIN-Prozess gestartet."
 				)
-				try:
-					# Wenn der temporäre Ordner existiert und der Zielordner noch nicht existiert,
-					# verschiebe den Ordner (inkl. bereits geschriebener Cache-Datei)
-					if handler.tournament_dir.exists() and not new_handler.tournament_dir.exists():
-						shutil.move(str(handler.tournament_dir), str(new_handler.tournament_dir))
-					# Setze den Singleton auf den neuen Handler
-					set_cache_handler_singleton(new_handler)
-					handler = new_handler
-					logger.info("Cache-Ordner umbenannt/gesetzt auf Turnier: %s", new_name)
-				except Exception as e:
-					logger.error("Fehler beim Umbenennen des Cache-Ordners: %s", e, exc_info=True)
-			elif handler.is_valid():
-				logger.info("Cache bereits vorhanden: %s", handler.get_cache_path())
-			else:
-				logger.warning("Keine Turnierdaten vom BTP erhalten und kein gültiger Cache vorhanden")
+				return
+
+			# Konfigurierbare Einstellungen (Defaults)
+			health_url = getattr(
+				settings, "BTP_INIT_HEALTH_URL", "http://127.0.0.1:8000/"
+			)
+			timeout = getattr(settings, "BTP_INIT_TIMEOUT", 30)
+			poll_interval = getattr(settings, "BTP_INIT_POLL_INTERVAL", 0.5)
+
+			def _deferred_btp_init(handler_ref):
+				start_ts = time.time()
+				logger.info(
+					f"Deferred BTP init scheduled, polling {health_url} for up to {timeout}s"
+				)
+				while time.time() - start_ts < timeout:
+					try:
+						with urllib.request.urlopen(
+							health_url, timeout=5
+						) as resp:
+							status = getattr(resp, "status", None)
+							# Some Python versions use getcode()
+							if status is None:
+								status = resp.getcode()
+							if status and int(status) == 200:
+								logger.info(
+									"Django HTTP server erreichbar, starte BTP-Initialisierung..."
+								)
+								try:
+									fetch_and_cache_tournament_data(
+										handler_ref
+									)
+									logger.info(
+										"Deferred BTP-Init abgeschlossen (Thread)"
+									)
+								except Exception:
+									logger.exception(
+										"Fehler während fetch_and_cache_tournament_data in deferred Thread"
+									)
+								return
+					except Exception as e:
+						# Health check nicht erreichbar - debug loggen und erneut versuchen
+						logger.debug("Health-Check fehlgeschlagen: %s", e)
+						# Kurze Pause vor nächstem Versuch
+						time.sleep(poll_interval)
+				# Timeout erreicht
+				logger.error(
+					"BTP-Init timeout nach %ss (Polling %s)",
+					timeout,
+					health_url,
+				)
+
+			thread = threading.Thread(
+				target=_deferred_btp_init, args=(handler,), daemon=True
+			)
+			thread.start()
+
 		else:
 			logger.info(
 				"Cache bereits vorhanden: %s", handler.get_cache_path()
