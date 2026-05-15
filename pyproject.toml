@@ -10,9 +10,12 @@ dependencies = [
     "btp-connector",
     "channels>=4.0",
     "daphne>=4.1",
-    "django>=6.0",
+    "django==6.0.5",
+    "django-stubs==6.0.3",
+    "pytest-django==4.12.0",
     "tournament-caller",
     "tournament-certificates",
+    "weasyprint>=68.0",
 ]
 
 [dependency-groups]
