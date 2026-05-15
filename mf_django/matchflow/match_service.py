@@ -91,21 +91,11 @@ def get_matches() -> dict | None:
 	# Cache ist abgelaufen oder leer - neuen Request
 	logger.info("Cache expired or empty, fetching fresh data from BTP...")
 
-	# Importiere btp_connector (lazy import mit sys.path manipulation)
-	btp_connector_path = (
-		Path(__file__).resolve().parent.parent.parent.parent.parent
-		/ "btp-connector"
-		/ "src"
-	)
-	if str(btp_connector_path) not in sys.path:
-		sys.path.insert(0, str(btp_connector_path))
-
 	# Erstelle neue BTP-Verbindung
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
-	btp_conn.set_reply_callback(reply_callback)
 
 	# Sende Anfrage für Turnierinformationen
+	btp_conn.login()
 	btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
 
 	# Warte kurz auf die Antwort vom Server
