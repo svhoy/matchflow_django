@@ -1101,7 +1101,9 @@ def spiele_uebersicht(request):
 	# Hole Match-Daten wie bei live_matches (mit Cache)
 	msg = get_tournament_data()
 	payload = _build_spiele_payload(msg)
-	payload["last_btp_query_time"] = match_service.get_last_btp_query_time()
+	payload["last_btp_query_time"] = (
+		match_service.get_last_btp_query_time().strftime("%H:%M:%S")
+	)
 	return render(request, "matchflow/felder.html", payload)
 
 
@@ -1122,7 +1124,9 @@ def live_matches(request):
 	# damit die Seite beim Laden direkt gefüllt ist (mit Cache)
 	msg = get_tournament_data()
 	payload = _build_spiele_payload(msg)
-	payload["last_btp_query_time"] = match_service.get_last_btp_query_time()
+	payload["last_btp_query_time"] = (
+		match_service.get_last_btp_query_time().strftime("%H:%M:%S")
+	)
 	payload["can_enter_results"] = request.user.is_superuser or has_role(
 		request.user, ROLE_RESULT_INPUT
 	)
@@ -1179,9 +1183,9 @@ def spiele_list(request):
 		)
 
 	# Füge Zeitstempel der letzten BTP-Abfrage als Header hinzu
-	last_query_time = match_service.get_last_btp_query_time()
-	if last_query_time:
-		response["X-Last-BTP-Query"] = last_query_time.isoformat()
+	response["last_btp_query_time"] = (
+		match_service.get_last_btp_query_time().strftime("%H:%M:%S")
+	)
 
 	return response
 
@@ -2022,7 +2026,6 @@ def update_time(request):
 	# Füge Zeitstempel der letzten BTP-Abfrage als Header hinzu
 	response = {}
 	last_query_time = match_service.get_last_btp_query_time()
-	print(last_query_time)
 	if last_query_time:
 		response["last_btp_query_time"] = last_query_time.isoformat()
 
