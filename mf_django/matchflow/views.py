@@ -899,6 +899,7 @@ def index(request):
 
 	# Lade GameRules für Dashboard
 	from .models import GameRules
+
 	game_rules_options = list(
 		GameRules.objects.all().order_by("min_points_to_win", "name")
 	)
@@ -935,18 +936,18 @@ def api_switch_game_rule(request, rule_id):
 	"""
 	API-Endpoint: Wechselt die aktive Spielregel
 	Nur für Superuser erreichbar
-	
+
 	POST /api/game-rules/switch/<rule_id>/
 	Response: JSON mit Status
 	"""
 	if not request.user.is_superuser:
 		return JsonResponse({"error": "Unauthorized"}, status=403)
-	
+
 	if request.method != "POST":
 		return JsonResponse({"error": "Method not allowed"}, status=405)
-	
+
 	from .models import GameRules
-	
+
 	try:
 		selected_rule = GameRules.objects.get(id=rule_id)
 		# Deaktiviere alle anderen Regeln
@@ -954,19 +955,23 @@ def api_switch_game_rule(request, rule_id):
 		# Aktiviere die ausgewählte Regel
 		selected_rule.is_active = True
 		selected_rule.save()
-		
-		return JsonResponse({
-			"success": True,
-			"message": f"Spielregeln geändert: {selected_rule.name}",
-			"active_rule": {
-				"id": selected_rule.id,
-				"name": selected_rule.name,
-				"min_points": selected_rule.min_points_to_win,
-				"max_points": selected_rule.max_points_deuce,
+
+		return JsonResponse(
+			{
+				"success": True,
+				"message": f"Spielregeln geändert: {selected_rule.name}",
+				"active_rule": {
+					"id": selected_rule.id,  # ty:ignore[unresolved-attribute]
+					"name": selected_rule.name,
+					"min_points": selected_rule.min_points_to_win,
+					"max_points": selected_rule.max_points_deuce,
+				},
 			}
-		})
+		)
 	except GameRules.DoesNotExist:
-		return JsonResponse({"error": "Regelkonfiguration nicht gefunden"}, status=404)
+		return JsonResponse(
+			{"error": "Regelkonfiguration nicht gefunden"}, status=404
+		)
 	except Exception as e:
 		return JsonResponse({"error": str(e)}, status=500)
 
@@ -1058,7 +1063,9 @@ def naechste_spiele(request):
 		# Teile in zwei Gruppen: nächste 3 und weitere 3
 		spiele_nächste = spiele[:3]
 		spiele_weitere = spiele[3:6]
-
+		last_btp_query_time = match_service.get_last_btp_query_time().strftime(
+			"%H:%M:%S"
+		)
 		return render(
 			request,
 			"matchflow/naechste_spiele.html",
@@ -1066,7 +1073,7 @@ def naechste_spiele(request):
 				"spiele_nächste": spiele_nächste,
 				"spiele_weitere": spiele_weitere,
 				"error": None,
-				"last_btp_query_time": match_service.get_last_btp_query_time(),
+				"last_btp_query_time": last_btp_query_time,
 			},
 		)
 
@@ -1136,7 +1143,6 @@ def spiele_list(request):
 	Returns:
 		Gerenderte match_list.html Template Fragment
 	"""
-	from . import match_service as ms
 
 	global _last_spiele_hash
 
@@ -1173,7 +1179,7 @@ def spiele_list(request):
 		)
 
 	# Füge Zeitstempel der letzten BTP-Abfrage als Header hinzu
-	last_query_time = ms.get_last_btp_query_time()
+	last_query_time = match_service.get_last_btp_query_time()
 	if last_query_time:
 		response["X-Last-BTP-Query"] = last_query_time.isoformat()
 
@@ -1690,6 +1696,7 @@ def api_generate_certificate(request, discipline_id):
 			)
 
 		# Import tournament_certificates modules mit korrektem Working Directory
+		import tournament_certificates as tc_module
 		from btp_connector.utils import btp_utils
 		from jinja2 import Environment, FileSystemLoader
 		from tournament_certificates.settings import get_settings
@@ -1697,7 +1704,6 @@ def api_generate_certificate(request, discipline_id):
 			get_full_discipline_name,
 			get_winner,
 		)
-		import tournament_certificates as tc_module
 
 		# Finde das tournament_certificates root Verzeichnis
 		# tc_module.__file__ = ".../tournament_certificates/src/tournament_certificates/__init__.py"
@@ -1749,12 +1755,14 @@ def api_generate_certificate(request, discipline_id):
 
 			# Lade Settings
 			import json
+
 			settings_file = tc_path / "config" / "settings.json"
 			with open(settings_file) as f:
 				settings = json.load(f)
 
 			# Erstelle PDF (wie in tournament_certificates)
 			import pathlib
+
 			template_dir = Path("templates")
 			env = Environment(loader=FileSystemLoader(str(template_dir)))
 
@@ -1781,18 +1789,26 @@ def api_generate_certificate(request, discipline_id):
 
 					winner_html = winner_template.render(winners=players)
 
-					bg_path = pathlib.Path(settings["bg_img"]).absolute().as_uri()
+					bg_path = (
+						pathlib.Path(settings["bg_img"]).absolute().as_uri()
+					)
 					sign_left_img = (
-						pathlib.Path(settings["sign_left_img"]).absolute().as_uri()
+						pathlib.Path(settings["sign_left_img"])
+						.absolute()
+						.as_uri()
 					)
 					sign_right_img = (
-						pathlib.Path(settings["sign_right_img"]).absolute().as_uri()
+						pathlib.Path(settings["sign_right_img"])
+						.absolute()
+						.as_uri()
 					)
 
 					page_html = page_template.render(
 						place=int(place),
 						winner=winner_html,
-						discipline=get_full_discipline_name(discipline["Name"]),
+						discipline=get_full_discipline_name(
+							discipline["Name"]
+						),
 						settings=settings,
 						bg_img=bg_path,
 						sign_left_img=sign_left_img,
@@ -1806,11 +1822,11 @@ def api_generate_certificate(request, discipline_id):
 			html_str = main_template.render(pages=pages_html)
 			html_obj = WeasyHTML(string=html_str)
 			pdf_bytes = io.BytesIO()
-			
+
 			# Schreibe PDF mit beiden Stylesheets wie im Original
 			html_obj.write_pdf(
-				pdf_bytes, 
-				stylesheets=[css, winner_style] if winner_style else [css]
+				pdf_bytes,
+				stylesheets=[css, winner_style] if winner_style else [css],
 			)
 			pdf_bytes.seek(0)
 
@@ -2000,3 +2016,14 @@ def admin_manual_certificate(request):
 		"matchflow/admin/manual_certificate.html",
 		{"players": players_list, "disciplines": disciplines},
 	)
+
+
+def update_time(request):
+	# Füge Zeitstempel der letzten BTP-Abfrage als Header hinzu
+	response = {}
+	last_query_time = match_service.get_last_btp_query_time()
+	print(last_query_time)
+	if last_query_time:
+		response["last_btp_query_time"] = last_query_time.isoformat()
+
+	return response
