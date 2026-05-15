@@ -12,11 +12,11 @@ Verwendet dynamische Komponenten-Updates ohne WebSocket
         <!-- Header -->
         <div class="header">
             <h1>🏸 Live Matches</h1>
-            {% include "matchflow/components/update_time.html" %}   <!-- Status mit HTMX-Indikator -->
+            {% include "matchflow/components/update_time.html" with last_btp_query_time=last_btp_query_time %}
         </div>
 
         <!-- Matches Grid - HTMX Component -->
         {% include "matchflow/components/match_list.html" %}
     </div>
-    
+
 {% endblock %}

@@ -4,127 +4,133 @@
 {% block title %}Caller{% endblock %}
 
 {% block content %}
-<div class="caller-container">
-    <h1>Turnier-Caller</h1>
-    <p>Hier kannst du den automatischen Aufruf für die Spiele steuern.</p>
-    
-    {% if error %}
-    <div class="error-state">
-        <strong>Fehler:</strong> {{ error }}
-    </div>
-    {% endif %}
-    
-    <!-- Caller Start/Stop -->
-    <section class="caller-section">
-        <h2>Caller Service</h2>
-        <form class="caller-form" method="post">
-            {% csrf_token %}
-            <button name="action" value="start" type="submit" class="caller-btn" {% if status == 'Gestartet (läuft)' %}disabled{% endif %}>Caller starten</button>
-            <button name="action" value="stop" type="submit" class="caller-btn" {% if status != 'Gestartet (läuft)' %}disabled{% endif %}>Caller stoppen</button>
-            <div class="caller-status">
-                <span class="status-indicator {% if ampelfarbe == 'green' %}active{% elif ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
-                <strong>Status:</strong> <span>{{ status }}</span>
-            </div>
-        </form>
-    </section>
-    
-    <!-- TTS -->
-    <section class="caller-section">
-        <h2>TTS Text-zu-Sprache</h2>
-        <form id="tts-form" class="tts-form">
-            {% csrf_token %}
-            <input 
-                type="text" 
-                id="tts-text" 
-                name="text" 
-                placeholder="Text eingeben..." 
-                class="tts-input"
-                value="Auf Spielfeld eins spielen Max Mustermann gegen Anna Schmidt"
-            />
-            <button type="button" id="tts-play-btn" class="tts-play-btn">Abspielen</button>
-        </form>
-        <audio id="tts-audio" class="tts-audio"></audio>
-        <div id="tts-status" class="tts-status"></div>
-    </section>
-    
-    <!-- 2ter Aufruf - Live Matches -->
-    <section class="caller-section">
-        <h2>2ter/3ter Aufruf - Spieler nicht gehört?</h2>
-        
-        <!-- Aufruf-Typ Wähler -->
-        <div class="call-type-selector">
-            <button type="button" class="call-type-btn active" data-call-type="2">
-                2ter Aufruf
-            </button>
-            <button type="button" class="call-type-btn" data-call-type="3">
-                dritter Aufruf
-            </button>
+    <div class="caller-container">
+        <div class="header">
+            <h1>Turnier-Caller</h1>
+            <p>Hier kannst du den automatischen Aufruf für die Spiele steuern.</p>
         </div>
-        
-        <p>Wähle den Aufruf-Typ oben und klick dann auf ein Team:</p>
-        {% if live_matches %}
-            <div class="matches-grid">
-                {% for match in live_matches %}
-                    <div class="match-card caller-match-card" data-match-id="{{ match.MatchID }}">
-                        <div class="match-header">
-                            <span class="court-name">Feld {{ match.CourtID|default:"?" }} - {{ match.discipline_name }}</span>
-                            <button type="button" class="reset-btn" data-match-id="{{ match.MatchID }}">
-                                Reset
-                            </button>
-                        </div>
-                        
-                        <!-- Team 1 -->
-                        <div class="team-section">
-                            <div class="team-label">Team 1:</div>
-                            <div class="team-container">
-                                <button type="button" class="team-btn team1" 
-                                    data-match-id="{{ match.MatchID }}"
-                                    data-court="{{ match.CourtID }}"
-                                    data-discipline="{{ match.discipline_name }}"
-                                    data-team="1"
-                                    data-team-name="{{ match.team1_display }}">
-                                    {{ match.team1_display }}
-                                </button>
-                                <div class="call-counter" data-match-id="{{ match.MatchID }}" data-team="1">-</div>
-                            </div>
-                        </div>
-                        
-                        <div class="vs-divider">VS</div>
-                        
-                        <!-- Team 2 -->
-                        <div class="team-section">
-                            <div class="team-label">Team 2:</div>
-                            <div class="team-container">
-                                <button type="button" class="team-btn team2" 
-                                    data-match-id="{{ match.MatchID }}"
-                                    data-court="{{ match.CourtID }}"
-                                    data-discipline="{{ match.discipline_name }}"
-                                    data-team="2"
-                                    data-team-name="{{ match.team2_display }}">
-                                    {{ match.team2_display }}
-                                </button>
-                                <div class="call-counter" data-match-id="{{ match.MatchID }}" data-team="2">-</div>
-                            </div>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
-        {% else %}
-            <p class="no-matches">Keine Live-Matches aktiv</p>
-        {% endif %}
-    </section>
-    
-    <div class="caller-log">
-        <strong>Log:</strong>
-        <pre id="log-content" class="caller-log-content">{{ log }}</pre>
-    </div>
-</div>
 
-<script>
-    // Konfiguration für caller.js
-    const CALLER_CONFIG = {
-        ttsUrl: "{% url 'matchflow:tts_test' %}"
-    };
-</script>
-<script src="{% static 'matchflow/js/caller.js' %}"></script>
+        {% if error %}
+            <div class="error-state">
+                <strong>Fehler:</strong> {{ error }}
+            </div>
+        {% endif %}
+
+        <!-- Caller Start/Stop -->
+        <section class="caller-section">
+            <h2>Caller Service</h2>
+            <form class="caller-form" method="post">
+                {% csrf_token %}
+                <button name="action" value="start" type="submit" class="caller-btn"
+                        {% if status == 'Gestartet (läuft)' %}disabled{% endif %}>Caller starten
+                </button>
+                <button name="action" value="stop" type="submit" class="caller-btn"
+                        {% if status != 'Gestartet (läuft)' %}disabled{% endif %}>Caller stoppen
+                </button>
+                <div class="caller-status">
+                    <span class="status-indicator {% if ampelfarbe == 'green' %}active{% elif ampelfarbe == 'yellow' %}loading{% else %}inactive{% endif %}"></span>
+                    <strong>Status:</strong> <span>{{ status }}</span>
+                </div>
+            </form>
+        </section>
+
+        <!-- TTS -->
+        <section class="caller-section">
+            <h2>TTS Text-zu-Sprache</h2>
+            <form id="tts-form" class="tts-form">
+                {% csrf_token %}
+                <input
+                        type="text"
+                        id="tts-text"
+                        name="text"
+                        placeholder="Text eingeben..."
+                        class="tts-input"
+                        value="Auf Spielfeld eins spielen Max Mustermann gegen Anna Schmidt"
+                />
+                <button type="button" id="tts-play-btn" class="tts-play-btn">Abspielen</button>
+            </form>
+            <audio id="tts-audio" class="tts-audio"></audio>
+            <div id="tts-status" class="tts-status"></div>
+        </section>
+
+        <!-- 2ter Aufruf - Live Matches -->
+        <section class="caller-section">
+            <h2>2ter/3ter Aufruf - Spieler nicht gehört?</h2>
+
+            <!-- Aufruf-Typ Wähler -->
+            <div class="call-type-selector">
+                <button type="button" class="call-type-btn active" data-call-type="2">
+                    2ter Aufruf
+                </button>
+                <button type="button" class="call-type-btn" data-call-type="3">
+                    dritter Aufruf
+                </button>
+            </div>
+
+            <p>Wähle den Aufruf-Typ oben und klick dann auf ein Team:</p>
+            {% if live_matches %}
+                <div class="matches-grid">
+                    {% for match in live_matches %}
+                        <div class="match-card caller-match-card" data-match-id="{{ match.MatchID }}">
+                            <div class="match-header">
+                                <span class="court-name">Feld {{ match.CourtID|default:"?" }} - {{ match.discipline_name }}</span>
+                                <button type="button" class="reset-btn" data-match-id="{{ match.MatchID }}">
+                                    Reset
+                                </button>
+                            </div>
+
+                            <!-- Team 1 -->
+                            <div class="team-section">
+                                <div class="team-label">Team 1:</div>
+                                <div class="team-container">
+                                    <button type="button" class="team-btn team1"
+                                            data-match-id="{{ match.MatchID }}"
+                                            data-court="{{ match.CourtID }}"
+                                            data-discipline="{{ match.discipline_name }}"
+                                            data-team="1"
+                                            data-team-name="{{ match.team1_display }}">
+                                        {{ match.team1_display }}
+                                    </button>
+                                    <div class="call-counter" data-match-id="{{ match.MatchID }}" data-team="1">-</div>
+                                </div>
+                            </div>
+
+                            <div class="vs-divider">VS</div>
+
+                            <!-- Team 2 -->
+                            <div class="team-section">
+                                <div class="team-label">Team 2:</div>
+                                <div class="team-container">
+                                    <button type="button" class="team-btn team2"
+                                            data-match-id="{{ match.MatchID }}"
+                                            data-court="{{ match.CourtID }}"
+                                            data-discipline="{{ match.discipline_name }}"
+                                            data-team="2"
+                                            data-team-name="{{ match.team2_display }}">
+                                        {{ match.team2_display }}
+                                    </button>
+                                    <div class="call-counter" data-match-id="{{ match.MatchID }}" data-team="2">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="no-matches">Keine Live-Matches aktiv</p>
+            {% endif %}
+        </section>
+
+        <div class="caller-log">
+            <strong>Log:</strong>
+            <pre id="log-content" class="caller-log-content">{{ log }}</pre>
+        </div>
+    </div>
+
+    <script>
+        // Konfiguration für caller.js
+        const CALLER_CONFIG = {
+            ttsUrl: "{% url 'matchflow:tts_test' %}"
+        };
+    </script>
+    <script src="{% static 'matchflow/js/caller.js' %}"></script>
 {% endblock %}
