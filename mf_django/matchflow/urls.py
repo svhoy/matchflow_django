@@ -49,6 +49,11 @@ urlpatterns = [
 	path("naechste/", views.naechste_spiele, name="naechste_spiele"),
 	# HTMX Endpoint für dynamische Match-List Updates
 	path("spiele/list/", views.spiele_list, name="spiele_list"),
+	path(
+		"spiele/update-time",
+		views.update_time,
+		name="update_time",
+	),
 	# Caller-Seite
 	path("caller/", views.caller, name="caller"),
 	path("caller/tts-test/", views.tts_test, name="tts_test"),

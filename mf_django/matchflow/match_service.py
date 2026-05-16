@@ -13,11 +13,13 @@ from btp_connector import btp_connector
 from btp_connector.utils import btp_msg
 from django.conf import settings
 
+from .utils.cache_handler import CacheHandler
+
 # Logger für Tournament Automation
 logger = logging.getLogger("tournament_automation")
 
 # Globale Variable für die letzte BTP-Antwort
-last_reply = None
+last_reply: dict | None = None
 
 # Cache für BTP-Daten (nur alle 30 Sekunden abrufen)
 _matches_cache = None
@@ -45,10 +47,16 @@ def get_last_btp_query_time() -> datetime:
 	Returns:
 		datetime oder None wenn noch keine Abfrage stattgefunden hat
 	"""
+
+	if _last_btp_query_time is None:
+		cache = CacheHandler("Tournament", "tournament_data")
+		msg = cache.get()
+		return datetime.fromisoformat(msg["Updated"])
+
 	return _last_btp_query_time
 
 
-def get_last_reply() -> dict:
+def get_last_reply() -> dict | None:
 	"""
 	Gibt die zuletzt empfangene BTP-Antwort zurück
 
@@ -58,7 +66,7 @@ def get_last_reply() -> dict:
 	return last_reply
 
 
-def get_matches() -> dict:
+def get_matches() -> dict | None:
 	"""
 	Holt alle Match-Informationen vom BTP-Server
 	Mit Caching: Nur alle 30 Sekunden wird wirklich abgerufen
@@ -83,21 +91,11 @@ def get_matches() -> dict:
 	# Cache ist abgelaufen oder leer - neuen Request
 	logger.info("Cache expired or empty, fetching fresh data from BTP...")
 
-	# Importiere btp_connector (lazy import mit sys.path manipulation)
-	btp_connector_path = (
-		Path(__file__).resolve().parent.parent.parent.parent.parent
-		/ "btp-connector"
-		/ "src"
-	)
-	if str(btp_connector_path) not in sys.path:
-		sys.path.insert(0, str(btp_connector_path))
-
 	# Erstelle neue BTP-Verbindung
 	btp_conn = btp_connector.BTPConnector(settings.BTP_CLIENT_IP, 9901)
-	btp_conn.login()
-	btp_conn.set_reply_callback(reply_callback)
 
 	# Sende Anfrage für Turnierinformationen
+	btp_conn.login()
 	btp_conn.send(btp_msg.get_tournament_info_dict(settings.BTP_CLIENT_IP))
 
 	# Warte kurz auf die Antwort vom Server
@@ -237,12 +235,12 @@ def get_active_game_rules():
 	"""
 	Holt die aktiven Spielregeln aus der Datenbank
 	Falls keine aktiven Regeln existieren, werden Standard-Regeln (21 Punkte) verwendet
-	
+
 	Returns:
 		Dictionary mit min_points_to_win, max_points_deuce, min_point_difference
 	"""
 	from .models import GameRules
-	
+
 	try:
 		# Versuche aktive Regeln zu finden
 		rules = GameRules.objects.filter(is_active=True).first()
@@ -254,7 +252,7 @@ def get_active_game_rules():
 			}
 	except Exception as e:
 		logger.warning(f"Fehler beim Laden der Spielregeln: {e}")
-	
+
 	# Fallback auf Standard 21-Punkte-Regeln
 	return {
 		"min_points_to_win": 21,
@@ -284,7 +282,7 @@ def check_set_valid(score1: int, score2: int) -> bool:
 	min_points = rules["min_points_to_win"]
 	max_points = rules["max_points_deuce"]
 	min_diff = rules["min_point_difference"]
-	
+
 	# 1. Beide Scores müssen ganze Zahlen sein
 	if not isinstance(score1, int) or not isinstance(score2, int):
 		return False

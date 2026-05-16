@@ -13,9 +13,14 @@
         <link rel="stylesheet" href="{% static 'matchflow/css/matchflow.css' %}?v=2">
     {% endblock %}
     <link rel="icon" href="{% static 'matchflow/images/favicons/favicon.ico' %}">
-    
+
     <!-- HTMX für dynamische Komponenten-Updates -->
-    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js"
+            integrity="sha384-H5SrcfygHmAuTDZphMHqBJLc3FhssKjG7w/CeCpFReSfwBWDTKpkzPP8c+cLsK+V"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx-ext-sse@2.2.4"
+            integrity="sha384-A986SAtodyH8eg8x8irJnYUk7i9inVQqYigD6qZ9evobksGNIXfeFvDwLSHcp31N"
+            crossorigin="anonymous"></script>
 </head>
 <body>
 {% block header %}
@@ -36,7 +41,8 @@
                     <li><a href="/meldungen/" class="nav-link">📋 Meldungen</a></li>
                 {% elif user.is_authenticated %}
                     {% if is_result_only %}
-                        <li><a href="{% url 'matchflow:ergebnis_eintragen' %}" class="nav-link">📝 Ergebnis Eingabe</a></li>
+                        <li><a href="{% url 'matchflow:ergebnis_eintragen' %}" class="nav-link">📝 Ergebnis Eingabe</a>
+                        </li>
                     {% elif is_spiele_only %}
                         <li><a href="{% url 'matchflow:felder' %}" class="nav-link">📊 Felder</a></li>
                         <li><a href="{% url 'matchflow:naechste_spiele' %}" class="nav-link">📋 Nächste</a></li>

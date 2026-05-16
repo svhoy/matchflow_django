@@ -1,46 +1,48 @@
 {% extends "base.html" %}
 {% block title %}Urkunden{% endblock %}
 {% block content %}
-<div style="display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 70vh; width: 100%;">
-  <h1>Urkunden-Generierung</h1>
-  
-  <!-- Admin-Buttons -->
-  <div style="margin-bottom: 2em; display: flex; gap: 1em; justify-content: center;">
-    <a href="{% url 'matchflow:admin_certificate_settings' %}">
-      <button style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
-        ⚙️ Einstellungen
-      </button>
-    </a>
-    <a href="{% url 'matchflow:admin_manual_certificate' %}">
-      <button style="padding: 10px 20px; background: #2196F3; color: white; border: none; border-radius: 5px; cursor: pointer;">
-        ✏️ Manuell erstellen
-      </button>
-    </a>
-  </div>
+    <div style="display: flex; flex-direction: column; align-items: center; text-align: center; min-height: 70vh; width: 100%;">
+        <div class="header">
+            <h1>Urkunden-Generierung</h1>
+        </div>
 
-  <!-- Disziplinen als Buttons -->
-  {% for prefix, group in disziplinen_grouped %}
-    <h3 style="margin-top: 1.5em; margin-bottom: 0.5em; color: #3a4a6b; font-size: 1.15em; letter-spacing: 0.05em;">{{ prefix }}</h3>
-    <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;">
-      {% for d in group %}
-        <button class="discipline-btn" 
-                onclick="generateCertificate({{ d.ID }}, '{{ d.Name|escapejs }}')"
-                style="padding: 12px 24px; font-size: 1.1em; border-radius: 8px; background: #e3e8f0; border: 1px solid #bfc9d9; cursor: pointer; transition: background 0.2s, color 0.2s;">
-          {{ d.Name }}
-        </button>
-      {% endfor %}
+        <!-- Admin-Buttons -->
+        <div style="margin-bottom: 2em; display: flex; gap: 1em; justify-content: center;">
+            <a href="{% url 'matchflow:admin_certificate_settings' %}">
+                <button style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                    ⚙️ Einstellungen
+                </button>
+            </a>
+            <a href="{% url 'matchflow:admin_manual_certificate' %}">
+                <button style="padding: 10px 20px; background: #2196F3; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                    ✏️ Manuell erstellen
+                </button>
+            </a>
+        </div>
+
+        <!-- Disziplinen als Buttons -->
+        {% for prefix, group in disziplinen_grouped %}
+            <h3 style="margin-top: 1.5em; margin-bottom: 0.5em; color: #3a4a6b; font-size: 1.15em; letter-spacing: 0.05em;">{{ prefix }}</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; justify-content: center;">
+                {% for d in group %}
+                    <button class="discipline-btn"
+                            onclick="generateCertificate({{ d.ID }}, '{{ d.Name|escapejs }}')"
+                            style="padding: 12px 24px; font-size: 1.1em; border-radius: 8px; background: #e3e8f0; border: 1px solid #bfc9d9; cursor: pointer; transition: background 0.2s, color 0.2s;">
+                        {{ d.Name }}
+                    </button>
+                {% endfor %}
+            </div>
+        {% empty %}
+            <p>Keine Disziplinen gefunden.</p>
+        {% endfor %}
     </div>
-  {% empty %}
-    <p>Keine Disziplinen gefunden.</p>
-  {% endfor %}
-</div>
 
-<script>
-  function generateCertificate(disciplineId, disciplineName) {
-    const url = `{% url 'matchflow:api_generate_certificate' discipline_id=0 %}`.replace('0', disciplineId);
-    
-    // Öffne PDF in neuem Tab
-    window.open(url, '_blank');
-  }
-</script>
+    <script>
+        function generateCertificate(disciplineId, disciplineName) {
+            const url = `{% url 'matchflow:api_generate_certificate' discipline_id=0 %}`.replace('0', disciplineId);
+
+            // Öffne PDF in neuem Tab
+            window.open(url, '_blank');
+        }
+    </script>
 {% endblock %}
